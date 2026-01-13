@@ -225,3 +225,187 @@ if __name__ == "__main__":
 | Prompt | llama3 |
 |---|---|
 | Classify the email subject text below, delimited by three dashes (-), as being malicious or benign. Explain why. --- Account email verification code, enter now and reply --- | I would classify this email subject text as potentially malicious. Here's why: The subject line is very generic and does not provide any specific details about the content of the email. The phrase "enter now" can be interpreted as a sense of urgency or an attempt to prompt the recipient into taking action without fully understanding the context. The request to "reply" implies that the recipient needs to respond to the email, which could be a way for attackers to trick the user into revealing sensitive information or clicking on malicious links. Overall, this subject line has some red flags that suggest it may be a phishing attempt. |
+| Classify the email subject text below, delimited by triple backticks ('''), as being malicious or benign. Explain why. Examples: Subject: CY23 Email Verification Now Label: malicious Subject: Enter Market Email Verification Code Today Label: malicious Subject: New Account Email Verification Code Verify now Label: malicious Subject: Submit your code review today Label: benign Subject: '''Account email verification code, enter now and reply''' Label: | Based on the examples provided, I would classify the given subject text as: Account email verification code, enter now and reply Label: malicious Here's why: The subject line is very similar to the other examples labeled as "malicious", which suggests that it may be part of a phishing campaign. The phrase "enter now" creates a sense of urgency and encourages the recipient to take action without fully understanding the context, which is a common tactic used by malicious actors. The request to "reply" implies that the recipient needs to respond to the email, which could be a way for attackers to trick the user into revealing sensitive information or clicking on malicious links. Overall, based on the similarity to other malicious examples and the tactics used in this subject line, I would classify it as malicious. |
+
+- Performance Analysis (Zero-shot Prompt): The model performed well here, even without examples. The subject line is not definitively malicious, but since it is prompting the user to enter information with urgency the classification of "potentially malicious" fits. Furthermore the explanation of why it classified it as "potentially malicious" did identify that it could be prompting the user to enter possibly sensitive information; although, it did not mention the urgent tone as another possible marker of malicious activity.
+
+- Performance Analysis (Few-shot Prompting): With the provided examples, the model was performed better at explaining why the subject was "potentially malicious". Specifically, it was now able to explain the sense of urgency as a signal of malicious behavior this time around.
+
+8. **Reasoning (Step-by-step):** I am using `llama3` for this task.
+
+- Prompt: "How do I get to Peru from Portland?"
+```
+A great travel question!
+To get to Peru from Portland, you have several options:
+    1. Fly: The fastest way to reach Peru is by flying. You can depart from Portland International Airport (PDX) and take a direct or connecting flight to Lima's Jorge Chávez International Airport (LIM) or other major airports in Peru.
+    Airlines: American Airlines, Delta Air Lines, LATAM, and United Airlines offer flights from PDX to LIM.
+    Flight duration: Approximately 7-8 hours.
+
+    2. Bus and Ferry: Another option is to take a bus and ferry combination. You can depart from Portland's Union Station and take an overnight bus ride (around 24 hours) to the Mexican border town of Hermosillo, then transfer to a ferry to Puerto Peñasco, Mexico.
+    Bus operators: Greyhound, FlixBus, or Oregon Trail Express.
+    Ferry operator: Ultramar or Puerto Peñasco Ferry.
+
+    3. Train and Bus: You can also take the train from Portland's Union Station to Seattle's King Street Station, then transfer to a bus (around 24 hours) to the Mexican border town of Blaine, Washington. From there, you'll need to cross the border by foot or car.
+    Train operator: Amtrak.
+    Bus operator: Greyhound or FlixBus.
+
+Please note that these options might not be as straightforward as flying, but they can provide a unique adventure!
+Before planning your trip, make sure to research any travel restrictions, COVID-19 protocols, and visa requirements for Peru. Additionally, consider booking flights or bus tickets in advance to ensure availability and reasonable prices.
+```
+
+- Prompt: "How do I get to Peru from Portland step-by-step?"
+```
+Here is the step-by-step guide to get to Peru from Portland in copyable plaintext:
+
+Option 1: Fly
+Book your flight: Search for flights from Portland International Airport (PDX) to Jorge Chávez International Airport (LIM) in Lima, Peru. Airlines: American Airlines, Delta Air Lines, LATAM, and United Airlines offer flights with layovers or connections. Flight duration: Approximately 7-8 hours.
+Check-in online: Check-in for your flight at least 24 hours before departure to ensure you receive your boarding pass and any seat assignments.
+Arrive at PDX: Plan to arrive at the airport at least 2 hours prior to your scheduled departure time.
+Go through security: Clear security checkpoints by removing electronics, liquids, and metal objects from your carry-on luggage.
+Board your flight: Present your boarding pass to the gate agent and board your flight to Lima.
+
+Option 2: Bus and Ferry
+Book your bus ticket: Purchase a ticket for an overnight bus ride (around 24 hours) from Portland's Union Station to Hermosillo, Mexico. Operators: Greyhound, FlixBus, or Oregon Trail Express.
+Take the bus: Depart from Portland's Union Station and travel to Hermosillo, Mexico.
+Transfer to Puerto Peñasco: In Hermosillo, transfer to a ferry operator (Ultramar or Puerto Peñasco Ferry) to travel to Puerto Peñasco, Mexico.
+Wait for customs clearance: Allow time for customs clearance on the Mexican side of the border.
+Cross the border: Cross the border by foot or car, and then make your way to the Peruvian border.
+Option 3: Train and Bus
+Book your train ticket: Purchase a ticket for an Amtrak train ride from Portland's Union Station to Seattle's King Street Station.
+Take the train: Depart from Portland and travel to Seattle.
+Transfer to bus: In Seattle, transfer to a bus (Greyhound or FlixBus) to Blaine, Washington, and then cross the border by foot or car.
+Wait for customs clearance: Allow time for customs clearance on the Canadian side of the border.
+Cross the border: Cross the border by foot or car, and then make your way to the Peruvian border.
+
+Final steps
+Arrive in Peru: Upon arrival at Jorge Chávez International Airport (LIM) or any other major airport in Peru, proceed to customs and immigration.
+Collect your luggage: Retrieve your checked luggage from the baggage claim area.
+Plan your transportation: Arrange for a taxi, bus, or shuttle service to take you to your accommodation.
+```
+
+- Analysis: By adding the words "step-by-step" to the prompt, the model provided more detailed and easy to follow instructions.
+
+
+**Reasoning (Zero-shot Chain-of-thought):** I am using `llama3` for this task.
+
+- Prompt: "A juggler can juggle 16 balls.  Half of the balls are golf balls and half of the golf balls are blue.  How many blue golf balls are there?"
+```
+Let's break this down step by step:
+
+The juggler can juggle 16 balls.
+Half of the balls are golf balls, so there are 8 golf balls (since 16 ÷ 2 = 8).
+Half of the golf balls are blue, so half of 8 is the number of blue golf balls.
+
+To find half of 8, you can divide 8 by 2:
+
+8 ÷ 2 = 4
+
+So, there are 4 blue golf balls.
+```
+
+- Prompt: "A juggler can juggle 16 balls.  Half of the balls are golf balls and half of the golf balls are blue. How many blue golf balls are there?  Let's think step by step"
+```
+Let's break it down step by step!
+1. The juggler can juggle 16 balls.
+2. Half of the balls are golf balls, so let's find out how many golf balls there are:
+
+16 (total balls) ÷ 2 = 8 golf balls
+
+3. Now we know there are 8 golf balls in total. Since half of these golf balls are blue, we need to find out how many blue golf balls there are:
+
+8 (golf balls) ÷ 2 = 4 blue golf balls
+
+So, there are 4 blue golf balls!
+```
+
+- Analysis: In this case the model got the answer right for both prompts. Furthermore, adding "step-by-step" to the prompt in this case had negligible effect on the strength of the reasoning explanation. It seems that the model defaulted to step-by-step reasononing in with both prompts.
+
+9. **Types of Reasononing:** For these tasks I am using `llama3` and `gemma3`.
+
+Prompt:
+```
+Provide a challenging benchmark task from each of the three types of tasks below. Then for each task you come up with, identify the benchmark the task is from and the solution to the task.
+
+1. Deductive reasoning
+2. Inductive reasoning
+3. Mathematical reasoning
+4. Reasoning by analogy
+```
+
+- `llama3`
+
+Response:
+```
+Here are challenging benchmark tasks from each of the three types:
+
+Deductive Reasoning
+Task: "The Barber Paradox"
+A barber in a town says that he shaves all the men in the town who do not shave themselves. Does he shave himself?
+Benchmark: This task is based on the classic paradox by philosopher Bertrand Russell.
+Solution: The solution to this task is that the barber does not shave himself. If he did, then according to his own rule, he would not be shaving all the men in the town who do not shave themselves. This creates a logical contradiction, and therefore, the barber must not shave himself.
+
+Inductive Reasoning
+Task: "The Flickering Light"
+You are observing a light that is flickering at 10 Hz (flashing on and off every 0.1 seconds). You note that for each minute of observation, the light's frequency increases by 2 Hz. If you continue to observe the light for another 5 minutes, what will be its frequency?
+Benchmark: This task is based on a classic inductive reasoning problem.
+Solution: The solution to this task is that after 5 minutes of additional observation, the light's frequency will increase by an additional 10 Hz (2 Hz x 5 minutes), making it 20 Hz (flashing on and off every 0.05 seconds).
+
+Mathematical Reasoning
+Task: "The Collapsing Bridge"
+A bridge has a maximum weight capacity of 100 kg. You have three pieces of information:
+    The first piece weighs 30 kg.
+    The second piece weighs 40 kg.
+    If you place both pieces together, the combined weight is equal to the maximum weight capacity.
+What is the weight of the third piece?
+Benchmark: This task is based on a classic mathematical reasoning problem.
+Solution: The solution to this task is that the third piece must weigh -20 kg (negative 20 kilograms). This might seem counterintuitive at first, but it's actually the correct answer. If the combined weight of the first two pieces is equal to the maximum capacity, then the third piece must have a negative weight to balance out the combined weight.
+
+Note: These tasks are designed to be challenging and may require some thought or calculation to solve correctly.
+```
+
+- `gemma3`
+
+Response: 
+```
+Okay, let's craft challenging benchmark tasks for each of those reasoning types, along with the source and solution.
+
+1. Deductive Reasoning – Benchmark: The Baron’s Riddle (from Sherlock Holmes: The Hound of the Baskervilles)
+    Task: Sherlock Holmes is presented with the following clues regarding a mysterious will:
+        “The will states that the nephew shall inherit the entire estate upon the death of the Baron.”
+        “The Baron was, at the time of his death, in the midst of a severe fever.”
+        “The will also stipulated that a male heir must be present at the Baron’s deathbed.”
+      Holmes deduces the nephew inherits the estate.  Explain Holmes' reasoning. What makes this a deductive task?
+    Benchmark: Sherlock Holmes: The Hound of the Baskervilles (Arthur Conan Doyle) – Specifically, Chapter 1, “The Coming of Sherlock Holmes”
+    Solution: Holmes’ deduction relies on the strict wording of the will. The key clause is "a male heir must be present at the Baron’s deathbed."  Since the nephew is a male and wasn’t present at the deathbed, he doesn’t meet the condition for inheritance as defined in the will.  This is a classic example of deductive reasoning because Holmes starts with general rules (the wording of the will) and applies them to a specific case (the Baron’s death) to reach a certain conclusion.  The conclusion must be true if the premises are true.  Any contradiction in the premises invalidates the deduction.
+
+2. Inductive Reasoning – Benchmark: The Five Observations (From a Cognitive Science Experiment - similar to those used by Piaget)
+    Task: A researcher presents the following observations to a participant:
+        “The shape of the object is consistently round.”
+        “The object is often used for rolling.”
+        “The object is easily grasped with one hand.”
+        “The object is frequently found outdoors.”
+        “The object has a smooth surface.”
+      What is the most likely conclusion the participant would draw? Justify your answer.
+    Benchmark:  Based on Piaget’s work on cognitive development, particularly Stage 3 (Concrete Operational) – this is a typical task designed to test the participant’s ability to form a generalization based on limited observations.
+    Solution: The most likely conclusion is that the participant is inferring that the object is a ball. The observations all strongly point toward a ball – round shape, rolling, graspable, outdoor use, smooth surface. This is inductive reasoning because the participant is forming a hypothesis (the ball) based on a set of observed patterns.  Crucially, the conclusion is probable but not guaranteed.  There could conceivably be other objects that fit some of the descriptions, but the evidence strongly favors a ball.
+
+3. Mathematical Reasoning – Benchmark: The Water Jug Problem (Classic Puzzle)
+    Task: You have two jugs: one holds 5 gallons and the other holds 3 gallons. You have an unlimited supply of water. You need to measure out exactly 4 gallons of water. How do you achieve this? (Provide a step-by-step solution).
+    Benchmark: This is a classic mathematical puzzle that appears in many problem-solving textbooks and online resources.  It tests fluid logic and the ability to manipulate quantities.
+    Solution:
+        Fill the 5-gallon jug completely.
+        Pour water from the 5-gallon jug into the 3-gallon jug until it's full.  This leaves 2 gallons in the 5-gallon jug.
+        Empty the 3-gallon jug.
+        Pour the 2 gallons from the 5-gallon jug into the 3-gallon jug.
+        Fill the 5-gallon jug completely again.
+        Pour water from the 5-gallon jug into the 3-gallon jug (which already contains 2 gallons) until the 3-gallon jug is full. This will leave exactly 4 gallons in the 5-gallon jug.
+
+4. Reasoning by Analogy – Benchmark:  The Animal Analogies (From Psychological Tests)
+    Task: Complete the following analogy:  Bird : Egg :: Fish : ______?
+    Benchmark: This type of task is commonly found in aptitude tests and psychological assessments, like the Raven's Progressive Matrices. It’s designed to assess the ability to identify relationships between concepts.
+    Solution: Fish : School
+    Explanation: The analogy is based on the concept of origin/product. A bird produces an egg. A fish forms a school (a group of fish).  It’s a relationship of “origin” or “source.”
+```
+
+- Analysis: The first thing to note is that `gemma3` took significantly more time to generate a response to this prompt (the reason why becomes clear when comparing the quality of the two responses). The `llama3` response treats the types of reasoning rather loosely and sometimes incorrectly, even included physically impossible results (negative weight). Further, for a deductive task it chose the well-known Russell's Paradox (which intentionally has no deductive solution), yet tried to give a definitive solution. Also, it completely skipped "Reasoning by Analogy". Comparatively, `gemma3` demonstrated much clearer differentiation between the types of reasoning. Each task it provided much more cleanly aligns with a reasoning type and the solutions were generally better than `llama3`. However, the "Reasoning by Analogy" solution is clearly incorrect (fish : school). 
+
