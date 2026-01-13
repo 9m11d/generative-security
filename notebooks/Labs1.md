@@ -1,7 +1,14 @@
 # Lab Notebook 1: 
 **Note:** I have made my ODINID visible on my shell prompt so that that can serve as my identifier for all such screenshots.
 
-## 01 SETUP {#setup}
+## Table of Contents
+
+- [01.1 Setup](#011-setup)
+- [01.2 Ollama](#012-ollama)
+- [01.3 Programmatic Model Acess](#013-programmatic-model-access)
+- [01.4 Model Testing](#014-model-testing)
+
+## 01.1 Setup
 
 - Using my PSU google cloud account, 
 ![](/home/qmild/src/school/cs-575/screenshots/Labs1/cloud-account-setup.png)
@@ -16,7 +23,7 @@
 - I similarily setup LangChain, portswigger, SerpApi, etc as instructed.
 - Finally, I setup the gitlab repo and added both the instructor and TA as developer.
 
-## 01.2 Ollama {#ollama}
+## 01.2 Ollama
 
 2. **How much GPU memory does the accelerator have?:** 16GB 
 7. **Test Models:** I downloaded `gemma3`, `llama3`, and `llama3.1` for my test models. The below screenshots show the result of the PSU haiku prompt as well as the monitor running at the same time.
@@ -24,7 +31,7 @@
 ![](/home/qmild/src/school/cs-575/screenshots/Labs1/test-models-llama3.png)
 ![](/home/qmild/src/school/cs-575/screenshots/Labs1/test-models-llama3.1.png)
 
-## 01.3 Programmatic Model Access {#programmatic}
+## 01.3 Programmatic Model Access
 
 1. **Models via APIs:** For this section, my screenshot only includes the google output, as I did not sign-up for the needed accounts for the optional (credit card required) models.
 ![](/home/qmild/src/school/cs-575/screenshots/Labs1/models-via-api.png)
