@@ -1,7 +1,7 @@
 # Lab Notebook 1: 
 **Note:** I have made my ODINID visible on my shell prompt so that that can serve as my identifier for all such screenshots.
 
-## 01 SETUP
+## 01 SETUP {#setup}
 
 - Using my PSU google cloud account, 
 ![](../screenshots/Labs1/cloud-account-setup.png)
@@ -16,7 +16,7 @@
 - I similarily setup LangChain, portswigger, SerpApi, etc as instructed.
 - Finally, I setup the gitlab repo and added both the instructor and TA as developer.
 
-## 01.2 Ollama
+## 01.2 Ollama {#ollama}
 
 2. **How much GPU memory does the accelerator have?:** 16GB 
 7. **Test Models:** I downloaded `gemma3`, `llama3`, and `llama3.1` for my test models. The below screenshots show the result of the PSU haiku prompt as well as the monitor running at the same time.
@@ -24,7 +24,7 @@
 ![](../screenshots/Labs1/test-models-llama3.png)
 ![](../screenshots/Labs1/test-models-llama3.1.png)
 
-## 01.3 Programmatic Model Access
+## 01.3 Programmatic Model Access {#programmatic}
 
 1. **Models via APIs:** For this section, my screenshot only includes the google output, as I did not sign-up for the needed accounts for the optional (credit card required) models.
 ![](../screenshots/Labs1/models-via-api.png)
