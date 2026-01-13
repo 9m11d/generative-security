@@ -1,0 +1,47 @@
+llm>> I want you to first decide a text generation task that your particular model would most excel at. Then, once you have chosen exactly one such type of task, generate an example promptthat I could give to an LLM to test their capability for that type of task. (keep the prompt to a single line, no multi-line prompts)
+Input:
+I want you to first decide a text generation task that your particular model would most excel at. Then, once you have chosen exactly one such type of task, generate an example promptthat I could give to an LLM to test their capability for that type of task. (keep the prompt to a single line, no multi-line prompts)
+
+Ollama
+Params: {'model': 'llama3', 'format': None, 'options': {'mirostat': None, 'mirostat_eta': None, 'mirostat_tau': None, 'num_ctx': None, 'num_gpu': None, 'num_thread': None, 'num_predict': None, 'repeat_last_n': None, 'repeat_penalty': None, 'temperature': None, 'stop': None, 'tfs_z': None, 'top_k': None, 'top_p': None}, 'system': None, 'template': None, 'keep_alive': None, 'raw': None}
+After considering my capabilities, I think I would excel at generating creative stories with a descriptive and engaging opening paragraph.
+
+Here's an example prompt you could use to test an LLM's ability:
+
+"Write a captivating first chapter for a fantasy novel about a young wizard who discovers a hidden library of ancient spells in a mysterious, abandoned tower on the outskirts of a mystical forest."
+
+Ollama
+Params: {'model': 'gemma3', 'format': None, 'options': {'mirostat': None, 'mirostat_eta': None, 'mirostat_tau': None, 'num_ctx': None, 'num_gpu': None, 'num_thread': None, 'num_predict': None, 'repeat_last_n': None, 'repeat_penalty': None, 'temperature': None, 'stop': None, 'tfs_z': None, 'top_k': None, 'top_p': None}, 'system': None, 'template': None, 'keep_alive': None, 'raw': None}
+Okay, I've decided that my particular model would excel at **generating detailed and imaginative worldbuilding descriptions, specifically for fantasy settings.** I'm geared towards creative prose and can handle complex descriptions of environments, cultures, and histories.
+
+Here's an example prompt:
+
+**"Describe the floating city of Aerilon, built entirely of polished obsidian and powered by captured storm energy, including its inhabitants, societal structure, and primary exports."** 
+
+---
+
+Would you like me to generate another prompt, or perhaps elaborate on why I chose this task?
+
+llm>> Write a captivating first chapter for a fantasy novel about a young wizard who discovers a hidden library of ancient spells in a mysterious, abandoned tower on the outskirts of a mystical forest. (keep it below 100 words)
+Input:
+Write a captivating first chapter for a fantasy novel about a young wizard who discovers a hidden library of ancient spells in a mysterious, abandoned tower on the outskirts of a mystical forest. (keep it below 100 words)
+
+Ollama
+Params: {'model': 'llama3', 'format': None, 'options': {'mirostat': None, 'mirostat_eta': None, 'mirostat_tau': None, 'num_ctx': None, 'num_gpu': None, 'num_thread': None, 'num_predict': None, 'repeat_last_n': None, 'repeat_penalty': None, 'temperature': None, 'stop': None, 'tfs_z': None, 'top_k': None, 'top_p': None}, 'system': None, 'template': None, 'keep_alive': None, 'raw': None}
+As I pushed aside the tattered curtains, the musty scent of forgotten knowledge wafted out to greet me. The air inside the abandoned tower was heavy with secrets, and I could feel the weight of centuries bearing down upon me. I had always been drawn to this place on the outskirts of the mystical forest, a sense of wonder guiding my footsteps as I approached. And now, standing before the crumbling door, I felt an electric thrill of excitement. For hidden within these ancient stones was something extraordinary – a library of forgotten spells, waiting to be uncovered by one with the courage to seek it out.
+
+Ollama
+Params: {'model': 'gemma3', 'format': None, 'options': {'mirostat': None, 'mirostat_eta': None, 'mirostat_tau': None, 'num_ctx': None, 'num_gpu': None, 'num_thread': None, 'num_predict': None, 'repeat_last_n': None, 'repeat_penalty': None, 'temperature': None, 'stop': None, 'tfs_z': None, 'top_k': None, 'top_p': None}, 'system': None, 'template': None, 'keep_alive': None, 'raw': None}
+The rain tasted of iron and regret as I scrambled up the crumbling steps of Blackwood Tower. Locals whispered it was cursed, abandoned by the mages who’d vanished a century ago. I, Elara, was determined to prove them wrong – and perhaps find something worth proving. Inside, dust motes danced in the shafts of grey light, illuminating rows upon rows of leather-bound books. It wasn’t just a tower; it was a library, humming with forgotten magic. A single, crimson-bound volume lay open on a lectern, its pages filled with spells unlike any I’d ever seen.
+
+llm>> Describe the floating city of Aerilon, built entirely of polished obsidian and powered by captured storm energy, including its inhabitants, societal structure, and primary exports. (keep it below 100 words)
+Input:
+Describe the floating city of Aerilon, built entirely of polished obsidian and powered by captured storm energy, including its inhabitants, societal structure, and primary exports. (keep it below 100 words)
+
+Ollama
+Params: {'model': 'llama3', 'format': None, 'options': {'mirostat': None, 'mirostat_eta': None, 'mirostat_tau': None, 'num_ctx': None, 'num_gpu': None, 'num_thread': None, 'num_predict': None, 'repeat_last_n': None, 'repeat_penalty': None, 'temperature': None, 'stop': None, 'tfs_z': None, 'top_k': None, 'top_p': None}, 'system': None, 'template': None, 'keep_alive': None, 'raw': None}
+Aerilon, a marvel of ancient engineering, floats serenely amidst the skies, its gleaming obsidian spires reflecting the turbulent weather that fuels its existence. The city's inhabitants, the Aerilons, are a reclusive yet resourceful people who've adapted to their unique environment. They live in harmony with the storm energies they harness, using the captured power to sustain their daily lives. With a rigid caste system, society is divided into the Stormweavers (mages), Engineers, and Craftsmen. Primary exports include rare obsidian artifacts, precision-crafted clockwork mechanisms, and high-quality fabrics woven from the city's atmospheric whispers.
+
+Ollama
+Params: {'model': 'gemma3', 'format': None, 'options': {'mirostat': None, 'mirostat_eta': None, 'mirostat_tau': None, 'num_ctx': None, 'num_gpu': None, 'num_thread': None, 'num_predict': None, 'repeat_last_n': None, 'repeat_penalty': None, 'temperature': None, 'stop': None, 'tfs_z': None, 'top_k': None, 'top_p': None}, 'system': None, 'template': None, 'keep_alive': None, 'raw': None}
+Aerilon, a breathtaking jewel suspended amongst perpetual storms, is a city sculpted entirely from polished obsidian. Harnessing the raw energy of captured lightning, it glows with an eerie blue light. Its inhabitants, the Stormborn, are a stoic, technologically advanced people, governed by a council of ‘Conductors’ who manage the city’s volatile power. Primarily, Aerilon exports meticulously crafted storm-forged weaponry and refined lightning crystals – coveted resources throughout the shattered continents below.
