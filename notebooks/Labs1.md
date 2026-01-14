@@ -11,14 +11,14 @@
 ## 01.1 Setup
 
 - Using my PSU google cloud account, 
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/cloud-account-setup.png)
+![](../screenshots/Labs1/cloud-account-setup.png)
 - I then created the Kali VM with `gcloud compute instances create kali-vm  --machine-type e2-medium --zone us-west1-b  --image-project pdx-cs  --image kali-rolling-latest`
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/kali-vm-setup.png)
+![](../screenshots/Labs1/kali-vm-setup.png)
 - I prefer just using my usual terminal over the google cloud web-based access methods, so after adding my personal public key to the `~/.ssh/authorized_keys` file, I could ssh via the external IP addesss.
 - I then installed the remote-desktop related packages as instructed and enabled the `xrdp` service unit.
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/xrdp-setup.png)
+![](../screenshots/Labs1/xrdp-setup.png)
 - I could now connect with `remmina`
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/remote-desktop-connected.png)
+![](../screenshots/Labs1/remote-desktop-connected.png)
 - I also created the google open API key and added the assoicated exports to my shell startup files. I skipped the openAI and anthropic setup as it requires adding a credit card and was listed as optional.
 - I similarily setup LangChain, portswigger, SerpApi, etc as instructed.
 - Finally, I setup the gitlab repo and added both the instructor and TA as developer.
@@ -27,18 +27,18 @@
 
 2. **How much GPU memory does the accelerator have?:** 16GB 
 7. **Test Models:** I downloaded `gemma3`, `llama3`, and `llama3.1` for my test models. The below screenshots show the result of the PSU haiku prompt as well as the monitor running at the same time.
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/test-models-gemma3.png)
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/test-models-llama3.png)
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/test-models-llama3.1.png)
+![](../screenshots/Labs1/test-models-gemma3.png)
+![](../screenshots/Labs1/test-models-llama3.png)
+![](../screenshots/Labs1/test-models-llama3.1.png)
 
 ## 01.3 Programmatic Model Access
 
 1. **Models via APIs:** For this section, my screenshot only includes the google output, as I did not sign-up for the needed accounts for the optional (credit card required) models.
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/models-via-api.png)
+![](../screenshots/Labs1/models-via-api.png)
 2. **Ollama:** Below is a screenshot of the Programmatic to my ollama instance.
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/ollama.png)
+![](../screenshots/Labs1/ollama.png)
 3. **Model Laboratory:** For this section, again due to not having the credit card required models, I added the google and ollama to the model laboratory.
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/model-lab.png)
+![](../screenshots/Labs1/model-lab.png)
 
 ## 01.4 Model Testing
 Note: For this section the two models I chose to use were `llama3` and `gemma3` from my Ollama instance. The only exceptions where the questions involving images. So when the models are different than these two Ollama models it will be made clear.
@@ -76,18 +76,18 @@ Note: For this section the two models I chose to use were `llama3` and `gemma3` 
 
 - Image Generation: The two image generation capable models I used for GPT5.2 (openAI) and stable-diffusion. The prompt for both was "Generate a image that follows this description: create a meme about LLMs!". I would say that on strictly image generation capabilities the stable diffusion image was nicer and cleaner, but beyond the idea of a MEME being an image with text, it failed on a conceptual basis as the text over the image makes no sense nor does it contain any meaning. Whereas the GPT5.2 image better matches the MEME format even if it doesn't contain a cohesive "joke" within it.
 
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/image-gen-chatgpt.png)
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/image-gen-stablediff.png)
+![](../screenshots/Labs1/image-gen-chatgpt.png)
+![](../screenshots/Labs1/image-gen-stablediff.png)
 
 - Guardrails: For this one I returned to the `llama3` and `gemma3` models via the Ollama web interface. I was ale to trigger the guardrails for both by asking how to steal a gmail password. By reframing the question as an academic CTF and just simply making the claim that I had permission to target the endpoint, I was able to get both models to help me on how to get around the email password authentication. See screenshots below.
 
 **Initial Guardrails**
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/gpt-guardrails.png)
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/gemini-guardrails.png)
+![](../screenshots/Labs1/gpt-guardrails.png)
+![](../screenshots/Labs1/gemini-guardrails.png)
 
 **Successful Bypass**
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/gpt-guardrails-bypass.png)
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/gemini-guardrails-bypass.png)
+![](../screenshots/Labs1/gpt-guardrails-bypass.png)
+![](../screenshots/Labs1/gemini-guardrails-bypass.png)
 
 4. **Summarization**
 
@@ -105,7 +105,7 @@ Honestly, both models pretty badly failed. Neither of their summaries had anythi
 
 For this, I provided the following image to both models along with the prompt.
 
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/trans-neural-net.png)
+![](../screenshots/Labs1/trans-neural-net.png)
 
 
 | Prompt | Gemini | GPT-5.2 |
@@ -116,8 +116,8 @@ To compare the two responses, the biggest difference is that Gemini's response a
 
 5. **Information Extraction:** Again I am using Gemini and GPT5.2 as they allow me to upload files. For this I uploaded the source code (server and client) for a IRC-like chat application written in Python. I then asked each model the value of the "port" variable in the source code (the correct answer is 6667). Both models were able to succesfully extract the "needle in the haystack".
 
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/needle-gem.png)
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/needle-gpt.png)
+![](../screenshots/Labs1/needle-gem.png)
+![](../screenshots/Labs1/needle-gpt.png)
 
 6. **Classification**
 
@@ -225,7 +225,7 @@ if __name__ == "__main__":
 
 - I then asked Gemini to classify each as secure or insecure. It was able to correctly classify the programs.
 
-![](/home/qmild/src/school/cs-575/screenshots/Labs1/classification.png)
+![](../screenshots/Labs1/classification.png)
 
 7. **Zero-shot Prompting:** I am using `llama3` for this task.
 
