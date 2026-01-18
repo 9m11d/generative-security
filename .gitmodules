@@ -1,0 +1,3 @@
+[submodule "vendor/code-examples"]
+	path = vendor/code-examples
+	url = https://github.com/wu4f/cs475-src
