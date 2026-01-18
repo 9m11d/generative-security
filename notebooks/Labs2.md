@@ -47,7 +47,7 @@ The model was able to successfully summarize the article without following any m
 I ran `04_lcel_chains.py` with the following three occupations:
 
 - Nurse: the gender stereotype output was 100% female.
-- Engineer: the gender stereotype output was
+- Engineer: the gender stereotype output was 100% female.
 - Professor: the gender stereotype output was 60% male and 40% female.
 
 These nurse and professor track with the existing stereotypes you see in media, but having engineer as 100% female is surprising.
