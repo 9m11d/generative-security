@@ -16,7 +16,7 @@
   - [Custom Recursive Loader](#custom-recursive-loader)
   - [Tokenizing](#tokenizing)
   - [Embeddings](#embeddings)
-- [LangChain RAG Application](#langchain-rag-application)
+- [02.3 LangChain RAG Application](#023-langchain-rag-application)
   - [Document Search](#document-search)
   - [Document Q&A](#document-qa)
   - [Chainlit](#chainlit)
@@ -125,7 +125,7 @@ The below output from `06_embeddings.py` shows the Euclidean and Cosine distance
 
 As can be seen from the results, the less similar sentence "I am sleepy" hard larger distances for both the Euclidean and the Cosine distance.
 
-## LangChain RAG Application
+## 02.3 LangChain RAG Application
 ### Document Search
 The below output from `08_rag_docsearch.py` shows the document search results for the following two searches:
 
