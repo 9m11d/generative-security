@@ -22,4 +22,106 @@ The model was able to successfully summarize the article without following any m
 
   ![](../screenshots/Labs2/context-safety-1.png)
 
-### 
+### Chains (LCEL)
+I ran `04_lcel_chains.py` with the following three occupations:
+
+- Nurse: the gender stereotype output was 100% female.
+- Engineer: the gender stereotype output was
+- Professor: the gender stereotype output was 60% male and 40% female.
+
+These nurse and professor track with the existing stereotypes you see in media, but having engineer as 100% female is surprising.
+
+![](../screenshots/Labs2/lcel.png)
+
+### Conversation Memory
+The conversation history (from `05_memory.py`) was succesffuly retained, and the application was able to infer the meaning of "last" as the last entry in the OWASP Top 10 list from the prior message response.
+
+![](../screenshots/Labs2/memory.png)
+
+### Parsers
+I ran `06_parsers_pydantic.py` and gave it the following genres: action, science fiction, drama, and comic book. It was able to succesfully provide relevant reccomendations for each genre.
+
+![](../screenshots/Labs2/parser.png)
+
+## 02.2 LangChain Documents
+### Document Loaders
+As an example of semantic content in a page source. The below image shows the part of a long content line at https://www.pdx.edu/academics/programs/undergraduate/computer-science that gives the job placement stastics and salary (85% with starting salary more than $90,000).
+
+![](../screenshots/Labs2/page-source.png)
+
+### Document Transformers
+By running `01_loaders_transformers.py` shows the RAW html content size of 119115 bytes whereas the PARSED html size is 6867 bytes.
+
+![](../screenshots/Labs2/drupal-results.png)
+
+### Chunking
+Entering the contents from the above mentioned PSU site chunkviz and adjusting the chunksize reveals that the minimal chunk size needed for it to fit in five chunks was 4899.
+
+![](../screenshots/Labs2/chunk-size.png)
+
+Running `02_chunkers.py` split 119155 byte document into 30 chunks, and found and sent one chunk with the term `job placement` in it.
+
+![](../screenshots/Labs2/chunkers.png)
+
+We can also note that the above screenshot shows a content size 4804 bytes, which uses even less tokens than the 6867 byte content size of the Document Transformer approach.
+
+### Custom Recursive Loader
+The below output from `03_recursive_loader.py` shows the list of URLs that were recursively downloaded starting at https://web.cs.pdx.edu, as well as some of the resulting document's content. 
+
+![](../screenshots/Labs2/recload1.png)
+![](../screenshots/Labs2/recload2.png)
+
+### Tokenizing
+The below output from `04_tokenizers.py` shows how tokenizing handles sentences (first two sentences) and also sub-word tokenization (last three):
+
+- What's the best way to tokenize a string in Python?
+- For Ludlum, what's stronger than fear?  #Hope
+- Experimenting aimlessly with LangChain is interesting.
+- Supercalifragilisticexpialidocious
+- I got tripped up figuring out tokenization
+
+![](../screenshots/Labs2/tok1.png)
+
+My Gemini model is `gemini-2.5-flash` which has a $0.30 per 1M token input price and a $2.50 per 1M output price for text / image / video. Therefore, I modified the appropriate lines of `05_token_cost.py` as shown below.
+
+![](../screenshots/Labs2/diff.png)
+
+With these edits, we can run the program (output shown below) to see total token cost for the below queries:
+
+- In 1000 words give a detailed response on why tokenization is important for NLP tasks and a history of different tokenization strategies
+- Write a haiku about Portland State University
+- Explain LLM's in as few tokens as possible
+
+![](../screenshots/Labs2/costs.png)
+
+### Embeddings
+The below output from `06_embeddings.py` shows the Euclidean and Cosine distances from the phrase "The quick brown fox" for following two sentences:
+
+- The slow red fox
+- I am sleepy
+
+![](../screenshots/Labs2/dist.png)
+
+As can be seen from the results, the less similar sentence "I am sleepy" hard larger distances for both the Euclidean and the Cosine distance.
+
+## LangChain RAG Application
+### Document Search
+The below output from `08_rag_docsearch.py` shows the document search results for the following two searches:
+
+- Who created LangChain?
+- What is the first amendment of the Constitution?
+
+![](../screenshots/Labs2/queries1.png)
+
+### Document Q&A
+The below output from `09_rag_query.py` shows the query results for the following two queries:
+
+- How do you create a heading in Markdown?
+- How many calories per serving are in Honey Nut Cheerios?
+
+![](../screenshots/Labs2/queries2.png)
+
+### Chainlit
+The below screenshot shows the results of a successful query on the Chainlit backed chatbot running in the browser.
+
+![](../screenshots/Labs2/webpage.png)
