@@ -76,7 +76,7 @@ By running `01_loaders_transformers.py` shows the RAW html content size of 11911
 ![](../screenshots/Labs2/drupal-results.png)
 
 ### Chunking
-Entering the contents from the above mentioned PSU site chunkviz and adjusting the chunksize reveals that the minimal chunk size needed for it to fit in five chunks was 4899.
+Entering the contents from the above mentioned PSU site chunkviz and adjusting the chunksize reveals that the minimal chunk size needed for it to fit in five chunks was 980.
 
 ![](../screenshots/Labs2/chunk-size.png)
 
