@@ -86,6 +86,9 @@ def main() -> int:
   load_pdf_cmd = subparser.add_parser("load-pdf", help="Load a pdf into a notebook")
   load_pdf_cmd.add_argument("--notebook", required=True)
   load_pdf_cmd.add_argument("pdf_path")
+  load_md_cmd = subparser.add_parser("load-md", help="Load a md file into a notebook")
+  load_md_cmd.add_argument("--notebook", required=True)
+  load_md_cmd.add_argument("md_path")
 
   query_cmd = subparser.add_parser("query", help="Query a notebook")
   query_cmd.add_argument("--notebook", required=True)
@@ -97,9 +100,17 @@ def main() -> int:
     pdf_path = Path(args.pdf_path).expanduser().resolve()
     if not pdf_path.exists():
       raise FileNotFoundError(f"PDF not found: {pdf_path}")
-    # call loader function
     loaders.load_pdf(notebook=notebook, pdf_path=str(pdf_path))
     print(f"Loaded PDF into notebook {args.notebook}")
+    return 0
+
+  if args.cmd == "load-md":
+    notebook = args.notebook
+    md_path = Path(args.md_path).expanduser().resolve()
+    if not md_path.exists():
+      raise FileNotFoundError(f"PDF not found: {md_path}")
+    loaders.load_md(notebook=notebook, md_path=str(md_path))
+    print(f"Loaded markdown file into notebook {args.notebook}")
     return 0
 
   if args.cmd == "query":

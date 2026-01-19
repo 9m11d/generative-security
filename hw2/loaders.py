@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from langchain_community.document_loaders import PyPDFLoader
+from langchain_community.document_loaders import PyPDFLoader, UnstructuredMarkdownLoader
 from langchain_chroma import Chroma
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -45,12 +45,35 @@ def _load_docs(notebook: str, docs):
 
 
 def load_pdf(notebook: str, pdf_path: str) -> None:
+  """
+  Load a pdf file into a notebook with chunking
+
+  Args: 
+    notebook: notebook database to add to
+    pdf_path: path to pdf to add
+  """
   docs = PyPDFLoader(pdf_path).load()
 
   # add basic metadata for later citing sources
   source = f"pdf:{Path(pdf_path).expanduser().resolve()}"
   for d in docs:
     d.metadata["source"] = source
-    d.metadata["doc_type"] = "pdf"
+
+  _load_docs(notebook, docs)
+
+
+def load_md(notebook: str, md_path: str) -> None:
+  """
+  Load a markdown file into a notebook with chunking
+
+  Args: 
+    notebook: notebook database to add to
+    md_path: path to markdown file to add
+  """
+  docs = UnstructuredMarkdownLoader(md_path).load()
+
+  source = f"md:{Path(md_path).expanduser().resolve()}"
+  for d in docs:
+    d.metadata["source"] = source
 
   _load_docs(notebook, docs)
