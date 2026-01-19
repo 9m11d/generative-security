@@ -1,5 +1,12 @@
+import os
 import argparse
 from pathlib import Path
+
+from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_classic import hub
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import RunnablePassthrough
 
 import loaders
 
@@ -25,6 +32,51 @@ def run_query_loop(notebook: str) -> None:
   Returns:
     None
   """
+  if not os.getenv("GOOGLE_API_KEY"):
+    raise RuntimeError("Missing GOOGLE_API_KEY, please export")
+  if not os.getenv("GOOGLE_MODEL"):
+    raise RuntimeError("Missing GOOGLE_MODEL please export")
+
+  llm = ChatGoogleGenerativeAI(model=os.getenv("GOOGLE_MODEL"))
+
+  def _per_notebook_persist_direcotry(notebook: str) -> str:
+    return f"./rag_data/notebooks/{notebook}/.chromadb"
+
+  retriever = Chroma(
+    persist_directory=_per_notebook_persist_direcotry(notebook),
+    embedding_function=GoogleGenerativeAIEmbeddings(
+      model="models/embedding-001",
+      task_type="retrieval_query"
+    )
+  ).as_retriever()
+
+  prompt = hub.pull("rlm/rag-prompt")
+  def format_docs(docs):
+    return "\n\n".join(doc.page_content for doc in docs)
+
+  rag_chain = (
+    {"context": retriever | format_docs, "question": RunnablePassthrough()}
+    | prompt
+    | llm
+    | StrOutputParser()
+  )
+
+
+  print(f"Welcome to my notebook RAG application. Ask me a question and I will answer it from the documents in {notebook} shown below")
+  # Iterate over documents and dump metadata
+  document_data_sources = set()
+  for doc_metadata in retriever.vectorstore.get()['metadatas']:
+      document_data_sources.add(doc_metadata['source']) 
+  for doc in document_data_sources:
+      print(f"  {doc}")
+
+  while True:
+      line = input("llm>> ")
+      if line:
+          result = rag_chain.invoke(line)
+          print(result)
+      else:
+          break
 
 
 def main() -> int:
