@@ -1,7 +1,11 @@
 import os
 from pathlib import Path
+from typing import List
 
 from langchain_community.document_loaders import PyPDFLoader, UnstructuredMarkdownLoader
+from langchain_core.document_loaders import BaseLoader
+from langchain_core.documents import Document
+from youtube_transcript_api import YouTubeTranscriptApi
 from langchain_chroma import Chroma
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -10,6 +14,25 @@ DATA_DIR = Path("rag_data") / "notebooks"
 CHROMA_SUBDIR = ".chromadb"
 DEFAULT_CHUNK_SIZE = 1000
 DEFAULT_CHUNK_OVERLAP = 100
+
+class YoutubeTranscriptLoader(BaseLoader):
+  """
+  A custom loader (extending BaseLoader) that fetches a YouTube transcript and returns it as a Document.
+
+    - Uses youtube-transcript-api to fetch youtube transcript text.
+  """
+  def __init__(self, video_id: str) -> None:
+    self.video_id = video_id
+
+  def load(self) -> List[Document]:
+    transcript = YouTubeTranscriptApi().fetch(video_id=self.video_id)
+    text = ' '.join([entry.text for entry in transcript])
+    return [
+      Document(
+        page_content=text,
+        metadata={"source": f"youtube:{self.video_id}", "doc_type": "youtube"},
+      )
+    ]
 
 def _open_vectorstore(notebook: str) -> Chroma:
   """
@@ -58,6 +81,7 @@ def load_pdf(notebook: str, pdf_path: str) -> None:
   source = f"pdf:{Path(pdf_path).expanduser().resolve()}"
   for d in docs:
     d.metadata["source"] = source
+    d.metadata["doc_type"] = "pdf"
 
   _load_docs(notebook, docs)
 
@@ -75,5 +99,17 @@ def load_md(notebook: str, md_path: str) -> None:
   source = f"md:{Path(md_path).expanduser().resolve()}"
   for d in docs:
     d.metadata["source"] = source
+    d.metadata["doc_type"] = "md"
 
+  _load_docs(notebook, docs)
+
+def load_youtube(notebook: str, video_id: str) -> None:
+  """
+  Load a youtube transcript into a notebook with chunking
+
+  Args: 
+    notebook: notebook database to add to
+    video_id: Youtube video ID
+  """
+  docs = YoutubeTranscriptLoader(video_id).load()
   _load_docs(notebook, docs)

@@ -89,6 +89,9 @@ def main() -> int:
   load_md_cmd = subparser.add_parser("load-md", help="Load a md file into a notebook")
   load_md_cmd.add_argument("--notebook", required=True)
   load_md_cmd.add_argument("md_path")
+  load_yt_cmd = subparser.add_parser("load-yt", help="Load a youtube video (transcript) into a notebook")
+  load_yt_cmd.add_argument("--notebook", required=True)
+  load_yt_cmd.add_argument("video_id")
 
   query_cmd = subparser.add_parser("query", help="Query a notebook")
   query_cmd.add_argument("--notebook", required=True)
@@ -112,6 +115,12 @@ def main() -> int:
     loaders.load_md(notebook=notebook, md_path=str(md_path))
     print(f"Loaded markdown file into notebook {args.notebook}")
     return 0
+
+  if args.cmd == "load-yt":
+    notebook = args.notebook
+    video_id = args.video_id
+    loaders.load_youtube(notebook=notebook, video_id=video_id)
+    print(f"Loaded video transcript into notebook {args.notebook}")
 
   if args.cmd == "query":
     run_query_loop(args.notebook)
