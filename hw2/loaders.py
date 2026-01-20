@@ -17,9 +17,9 @@ DEFAULT_CHUNK_OVERLAP = 100
 
 class YoutubeTranscriptLoader(BaseLoader):
   """
-  A custom loader (extending BaseLoader) that fetches a YouTube transcript and returns it as a Document.
+  A custom loader (extending BaseLoader) that fetches a YouTube transcript (YouTubeTranscriptApi) and returns it as a Document.
 
-    - Uses youtube-transcript-api to fetch youtube transcript text.
+    - overrides load() to create a Document from the youtube transcript.
   """
   def __init__(self, video_id: str) -> None:
     self.video_id = video_id
@@ -58,6 +58,13 @@ def _open_vectorstore(notebook: str) -> Chroma:
   )
 
 def _load_docs(notebook: str, docs):
+  """
+  Splits docs into chunks via splitting and then adds to the appropriate (per notebook) vectorstore.
+
+  Args:
+    notebook: what notebook's DB to use
+    docs: documents to chunk and add to DB
+  """
   text_splitter = RecursiveCharacterTextSplitter(
     chunk_size=DEFAULT_CHUNK_SIZE,
     chunk_overlap=DEFAULT_CHUNK_OVERLAP,

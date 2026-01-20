@@ -80,6 +80,9 @@ def run_query_loop(notebook: str) -> None:
 
 
 def main() -> int:
+  """
+  Parses arguments and dispatches based on subcommand
+  """
   parser = argparse.ArgumentParser(description="PLaceholder")
   subparser = parser.add_subparsers(dest="cmd", required=True)
 
