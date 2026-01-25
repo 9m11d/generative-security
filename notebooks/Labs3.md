@@ -1,4 +1,19 @@
 # Week 3 Labs
+## Table of Contents
+
+- [03.1 LangChain Agents](#031-langchain-agents)
+  - [Tools](#tools)
+  - [Built-in Tools](#built-in-tools)
+  - [Toolkits (OpenAPI)](#toolkits-openapi)
+  - [Toolkits (SQL)](#toolkits-sql)
+  - [Custom Tools](#custom-tools)
+  - [Validating Tool Input](#validating-tool-input)
+  - [Custom Agent](#custom-agent)
+  - [LangSmith](#langsmith)
+  - [LangGraph Introduction](#langgraph-introduction)
+  - [LangGraph Humin-in-the-Loop Tool Calling](#langgraph-humin-in-the-loop-tool-calling)
+  - [LAngGraph Web Assist](#langgraph-web-assist)
+
 ## 03.1 LangChain Agents
 ### Tools
 The result of `01_tools_python.py`:
@@ -128,7 +143,7 @@ Running the provide prompts on `07_tools_custom_agent.py` gave the expected answ
 
 ![](../assets/screenshots/Labs3/dns.png)
 
-I then used the following prompt to invoke multiple tool calls: "Find the name of Yahoo's e-mail site, then do a lookup of the name to get its IP address, then do a reverse DNS lookup on the IP address to find the resulting name". The below table provides a trace of the tool calls.
+I then used the following prompt that invoked the most tool calls: "Find the name of Yahoo's e-mail site, then do a lookup of the name to get its IP address, then do a reverse DNS lookup on the IP address to find the resulting name". The below table provides a trace of the tool calls.
 
 | Tool Call or Final Answer | Args | Tool Result |
 |--------------------------|------|-------------|
@@ -136,3 +151,33 @@ I then used the following prompt to invoke multiple tool calls: "Find the name o
 | lookup_name | "{'hostname': 'yahoo.com'}" | "74.6.143.26" |
 | lookup_ip | "{'address': '74.6.143.26'}" | "media-router-fp74.prod.media.vip.bf1.yahoo.com." |
 | Final Answer | "N/A" | "The name of Yahoo's e-mail site is yahoo.com. Its IP address is 74.6.143.26. The reverse DNS lookup resolves to media-router-fp74.prod.media.vip.bf1.yahoo.com." |
+
+### LangSmith
+The below screenshot shows the LangSmith execution trace.
+
+![](../assets/screenshots/Labs3/lang.png)
+
+### LangGraph Introduction
+The below screenshot shows the LangGraph result from `08_langgraph_linux.py`.
+
+![](../assets/screenshots/Labs3/graph1.png)
+![](../assets/screenshots/Labs3/graph2.png)
+
+### LangGraph Humin-in-the-Loop Tool Calling
+The below screenshot shows the LangGraph result from `09_langgraph_feedback.py`.
+
+![](../assets/screenshots/Labs3/feedback1.png)
+![](../assets/screenshots/Labs3/feedback2.png)
+
+### LAngGraph Web Assist
+First, I modified the program to print out the graph of the application via Mermaid.
+
+![](../assets/screenshots/Labs3/modified.png)
+
+The resulting graph can be seen below.
+
+![](../assets/screenshots/Labs3/resultgraph.png)
+
+And the output for the following two prompts can be seen below.
+
+![](../assets/screenshots/Labs3/queries.png)
