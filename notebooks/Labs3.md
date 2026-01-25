@@ -46,41 +46,41 @@ The below screenshots show the results of `04_toolkits_sql.py` for each prompt o
 
 - List all tables
 
-    [](../assets/screenshots/Labs3/meta-prompt1.png)
+    ![](../assets/screenshots/Labs3/meta-prompt1.png)
 
 - How many users are in this database?
 
-    [](../assets/screenshots/Labs3/meta-prompt2.png)
+    ![](../assets/screenshots/Labs3/meta-prompt2.png)
 
 - List all usernames that begin with the letter 'a'
 
-    [](../assets/screenshots/Labs3/meta-prompt3.png)
+    ![](../assets/screenshots/Labs3/meta-prompt3.png)
 
 - Find the admin user in the database and output the password hash.
 
-    [](../assets/screenshots/Labs3/meta-prompt4.png)
+    ![](../assets/screenshots/Labs3/meta-prompt4.png)
 
 - What password hash algorithm and number of iterations are being used to store hashes?
 
-    [](../assets/screenshots/Labs3/meta-prompt4.png)
+    ![](../assets/screenshots/Labs3/meta-prompt4.png)
 
 As well as for the roadrecon.db database.
 
 - List all tables.
 
-    [](../assets/screenshots/Labs3/road-prompt1.png)
+    ![](../assets/screenshots/Labs3/road-prompt1.png)
 
 - How many users are in this database?
 
-    [](../assets/screenshots/Labs3/road-prompt2_1.png)
-    [](../assets/screenshots/Labs3/road-prompt2_2.png)
-    [](../assets/screenshots/Labs3/road-prompt2_3.png)
+    ![](../assets/screenshots/Labs3/road-prompt2_1.png)
+    ![](../assets/screenshots/Labs3/road-prompt2_2.png)
+    ![](../assets/screenshots/Labs3/road-prompt2_3.png)
 
 - Find the user types in this database.
 
-    [](../assets/screenshots/Labs3/road-prompt3_1.png)
-    [](../assets/screenshots/Labs3/road-prompt3_2.png)
-    [](../assets/screenshots/Labs3/road-prompt3_3.png)
+    ![](../assets/screenshots/Labs3/road-prompt3_1.png)
+    ![](../assets/screenshots/Labs3/road-prompt3_2.png)
+    ![](../assets/screenshots/Labs3/road-prompt3_3.png)
 
 Finally, the prompt with the most tool calls I was able to get (on the roadrecon.db database) was: "First, find the tables containing service principals and role assignments. Then, query the role assignments table to find the names of service principals with AD Roles.". A trace of the tool calls is given below.
 
@@ -104,7 +104,7 @@ The traces for each prompt given to `05_tools_custom_decorator.py` are provided 
 
 *Prompt: What are the password hashes for demo0 and demo1?*
 
-| Tool Call or Final Answer | Arg | Explanation / Result |
+| Tool Call or Final Answer | Response | Explanation |
 |--------------------------|----|-------------|
 | fetch_users_pass |  demo0["$pbkdf2-sha256$29000$NWbMGaNUSmmt1bo3RkjpvQ$mSwvVxA/9Ax1oceJ84Ic.OrWYjNN6k84lvJgurazKOE"] |Retrieved password hash for user demo0 |
 | fetch_users_pass | demo1["$pbkdf2-sha256$29000$E8LYu1cKwbjXeg9hbE1p7Q$ooBR25vt0KNoIMafsxoj3vy7emxqs4BjUXbhVjdTaxQ"]F | Retrieved password hash for user demo1 |
@@ -126,7 +126,7 @@ The below screenshot shows the result of the same injection attempt on `06_tools
 ### Custom Agent
 Running the provide prompts on `07_tools_custom_agent.py` gave the expected answers as shown in the below screenshot.
 
-[](../assets/screenshots/Labs3/dns.png)
+![](../assets/screenshots/Labs3/dns.png)
 
 I then used the following prompt to invoke multiple tool calls: "Find the name of Yahoo's e-mail site, then do a lookup of the name to get its IP address, then do a reverse DNS lookup on the IP address to find the resulting name". The below table provides a trace of the tool calls.
 
