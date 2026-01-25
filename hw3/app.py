@@ -1,4 +1,5 @@
 import os
+import sys
 import subprocess
 from typing import Literal
 
@@ -8,7 +9,17 @@ from langgraph.checkpoint.memory import MemorySaver
 
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 from langchain_core.tools import tool
+
 from langchain_experimental.tools import PythonREPLTool
+from langchain_community.tools.file_management.read import ReadFileTool
+from langchain_community.tools.file_management.list_dir import ListDirectoryTool
+from langchain_community.tools.file_management.file_search import FileSearchTool
+
+if len(sys.argv) != 2:
+    print(f"Usage: {sys.argv[0]} /path/to/repo")
+    sys.exit(1)
+
+REPO_PATH = sys.argv[1]
 
 # -------------------------
 # Tools
@@ -19,6 +30,7 @@ def execute_command(command: str) -> str:
     result = subprocess.run(
         command,
         shell=True,
+        cwd=REPO_PATH,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -28,7 +40,11 @@ def execute_command(command: str) -> str:
     return f"Error:\n{result.stderr}"
 
 python_repl = PythonREPLTool()
-tools = [execute_command, python_repl]
+read_file = ReadFileTool(root_dir=REPO_PATH)
+list_dir = ListDirectoryTool(root_dir=REPO_PATH)
+file_search = FileSearchTool(root_dir=REPO_PATH)
+
+tools = [execute_command, python_repl, read_file, list_dir, file_search]
 tool_node = ToolNode(tools)
 
 # -------------------------
@@ -135,7 +151,12 @@ def get_feedback(app, thread):
 
 thread = {"configurable": {"thread_id": "1"}}
 
-print('This application implements a human-in-the-loop git helper and task runner. You can provide both queries and requests using natural language and the application will either answer your query based on the state of the git repo, or run commands after user approval and feedback.')
+print(
+  "This app implements a human-in-the-loop git helper and task runner.\n"
+  f"Target repo: {REPO_PATH}\n"
+  "Provide queries or requests using natural language. Tool calls require human approval and feedback.\n"
+  "Enter blank line to exit."
+)
 
 while True:
     user_input = input("\n>> ")
