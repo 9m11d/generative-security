@@ -1,6 +1,7 @@
 import os
 import sys
 import subprocess
+import json
 from typing import Literal
 
 from langgraph.graph import StateGraph, MessagesState, END
@@ -39,12 +40,223 @@ def execute_command(command: str) -> str:
         return result.stdout
     return f"Error:\n{result.stderr}"
 
+
+@tool
+def repo_summary() -> str:
+    """
+    Provides a structured summary of the repository's state. Useful for when needing info on the repository. 
+
+    Returns JSON with the following keys:
+      - branch: conains branch info with subkeys for oid, head, upstream, ahead, and behind
+      - stash: conatins number of stash entries
+      - files_by_state: contains a info on all staged/unstaged/unmerged/untracked/ignored files
+      - counts: contains counts for different file by their state
+      - clean: true if and only no staged/unstaged/unmerged/untracked files
+    """
+    result = subprocess.run(
+        ["git", "status", "--porcelain=v2", "--show-stash", "-b"],
+        cwd=REPO_PATH,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    if result.returncode != 0:
+        return json.dumps({"error": result.stderr.strip()}, indent=2)
+
+    branch: dict[str, object] = {
+        "oid": None,
+        "head": None,
+        "upstream": None,
+        "ahead": None,
+        "behind": None,
+    }
+    stash = 0
+    staged_paths: set[str] = set()
+    unstaged_paths: set[str] = set()
+    unmerged_paths: set[str] = set()
+    untracked_paths: set[str] = set()
+    ignored_paths: set[str] = set()
+
+    # parses the various types of header lines 
+    def parse_header(line: str) -> None:
+        """Parse header lines.
+
+        Args:
+          line (str): a single header line
+        Returns:
+          None
+        """
+        nonlocal stash
+        parts = line.split() # parts[0] = '#', parts[1] holds header type, parts[2:] holds value(s)
+        if len(parts) < 3:
+            return
+        header_type = parts[1]
+        if header_type == "branch.oid":
+            branch["oid"] = parts[2]
+        elif header_type == "branch.head":
+            branch["head"] = parts[2]
+        elif header_type == "branch.upstream":
+            branch["upstream"] = parts[2]
+        elif header_type == "branch.ab":
+            ahead = None
+            behind = None
+            for tok in parts[2:]:
+                # ahead
+                if tok.startswith("+"):
+                    # try/except in case of failed cast
+                    try:
+                        ahead = int(tok[1:])
+                    except ValueError:
+                        ahead = None
+                # behind
+                elif tok.startswith("-"):
+                    try:
+                        behind = int(tok[1:])
+                    except ValueError:
+                        behind = None
+            branch["ahead"] = ahead
+            branch["behind"] = behind
+        elif header_type == "stash":
+            try:
+                stash = int(parts[2])
+            except ValueError:
+                stash = 0
+
+    def apply_xy(xy: str, path: str) -> None:
+        """Read the state (XY) string and add path to proper group.
+
+        Args:
+          line (str): XY (staged, unstaged, modified, etc)
+          path (str): file path
+        Returns:
+          None
+        """
+        if len(xy) != 2:
+            return
+        if xy[0] != ".":
+            staged_paths.add(path)
+        if xy[1] != ".":
+            unstaged_paths.add(path)
+
+    def parse_ordinary(line: str) -> None:
+        """Parse an ordinary changed entry.
+
+        Args:
+          line (str): a single header line
+        Returns:
+          None
+        """
+        parts = line.split(" ", maxsplit=8)
+        if len(parts) < 9:
+            return
+        xy = parts[1]
+        path = parts[8]
+        apply_xy(xy, path)
+
+    def parse_rename_copy(line: str) -> None:
+        """Parse a renamed or copied changed entry. This needs a seperate function as these entries have more fields than the ordinary.
+
+        Args:
+          line (str): a single header line
+        Returns:
+          None
+        """
+        parts = line.split(" ", maxsplit=9)
+        if len(parts) < 10:
+            return
+        xy = parts[1]
+        paths_field = parts[9]
+        path = paths_field.split("\t", 1)[0]
+        apply_xy(xy, path)
+
+    def parse_unmerged(line: str) -> None:
+        """Parse an unerged entry.
+
+        Args:
+          line (str): a single header line
+        Returns:
+          None
+        """
+        parts = line.split(" ", maxsplit=10)
+        if len(parts) < 11:
+            return
+        path = parts[10]
+        unmerged_paths.add(path)
+
+    def parse_untracked(line: str) -> None:
+        """Parse an untracked entry.
+
+        Args:
+          line (str): a single header line
+        Returns:
+          None
+        """
+        if len(line) >= 3:
+            untracked_paths.add(line[2:])
+
+    def parse_ignored(line: str) -> None:
+        """Parse an ignored entry.
+
+        Args:
+          line (str): a single header line
+        Returns:
+          None
+        """
+        if len(line) >= 3:
+            ignored_paths.add(line[2:])
+
+    for line in result.stdout.splitlines():
+        if not line:
+            continue
+        if line.startswith("# "):
+            parse_header(line)
+        elif line.startswith("1 "):
+            parse_ordinary(line)
+        elif line.startswith("2 "):
+            parse_rename_copy(line)
+        elif line.startswith("u "):
+            parse_unmerged(line)
+        elif line.startswith("? "):
+            parse_untracked(line)
+        elif line.startswith("! "):
+            parse_ignored(line)
+
+    files_by_state = {
+        "staged": sorted(staged_paths),
+        "unstaged": sorted(unstaged_paths),
+        "unmerged": sorted(unmerged_paths),
+        "untracked": sorted(untracked_paths),
+        "ignored": sorted(ignored_paths),
+    }
+    counts = {
+        "staged": len(staged_paths),
+        "unstaged": len(unstaged_paths),
+        "unmerged": len(unmerged_paths),
+        "untracked": len(untracked_paths),
+        "ignored": len(ignored_paths),
+    }
+    clean = (
+        counts["staged"] == 0
+        and counts["unstaged"] == 0
+        and counts["unmerged"] == 0
+        and counts["untracked"] == 0
+    )
+    summary = {
+        "repo_path": REPO_PATH,
+        "branch": branch,
+        "stash": stash,
+        "files_by_state": files_by_state,
+        "counts": counts,
+        "clean": clean,
+    }
+    return json.dumps(summary, indent=2)
+
 python_repl = PythonREPLTool()
 read_file = ReadFileTool(root_dir=REPO_PATH)
 list_dir = ListDirectoryTool(root_dir=REPO_PATH)
 file_search = FileSearchTool(root_dir=REPO_PATH)
 
-tools = [execute_command, python_repl, read_file, list_dir, file_search]
+tools = [execute_command, python_repl, repo_summary, read_file, list_dir, file_search]
 tool_node = ToolNode(tools)
 
 # -------------------------
