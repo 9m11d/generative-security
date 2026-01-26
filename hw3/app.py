@@ -3,6 +3,7 @@ import sys
 import subprocess
 import json
 from typing import Literal
+from pydantic import BaseModel, Field, model_validator
 
 from langgraph.graph import StateGraph, MessagesState, END
 from langgraph.prebuilt import ToolNode
@@ -251,12 +252,79 @@ def repo_summary() -> str:
     }
     return json.dumps(summary, indent=2)
 
+class RecentCommitsInput(BaseModel):
+    """Validater to confirm agent does not request over 30 recent commits"""
+    n: int = Field(default=10, description="Number of recent commits to return (must be in range 1-30).")
+    @model_validator(mode="before")
+    def validate_n(cls, values: dict[str, any]) -> dict[str, any]:
+        n = values.get("n", 10)
+        if not isinstance(n, int) or not (1 <= n <= 30):
+            raise ValueError("Malformed n: must be an integer between 1 and 30")
+        return values
+@tool("recent_commits", args_schema=RecentCommitsInput, return_direct=True)
+def recent_commits(n: int = 10) -> str:
+    """
+    Provides information on the 'n' most recent commits in the repository.  
+
+    Args:
+      n (int): Number of commits to include, default is 10
+
+    Returns JSON with the following keys:
+      - repo_path: contains the repository's path
+      - n: contains the number of commits 
+      - commits: contains a list of {hash, author_name, author_email, date, subject}
+    """
+
+    # format: hash, author_name, author_email, date, subject
+    # fields are seperated by ASCII field seperator (31)
+    # record terminated by ASCII record seperator (30). 
+    fmt = "%H%x1f%an%x1f%ae%x1f%ad%x1f%s%x1e"
+    result = subprocess.run(
+        ["git", "log", f"-n{n}", "--date=iso-strict", f"--pretty=format:{fmt}"],
+        cwd=REPO_PATH,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    if result.returncode != 0:
+        return json.dumps({"error": result.stderr.strip()}, indent=2)
+
+    raw = result.stdout
+    records = [r for r in raw.split("\x1e") if r]
+    commits: list[dict[str, str]] = []
+    for record in records:
+        # was getting \n in some fields, so added some extra stripping to remove whitespace
+        record = record.strip()
+        if not record:
+            continue 
+        fields = [f.strip() for f in record.split("\x1f")]
+        if len(fields) != 5:
+            continue
+        commits.append(
+            {
+                "hash": fields[0],
+                "author_name": fields[1],
+                "author_email": fields[2],
+                "date": fields[3],
+                "subject": fields[4],
+            }
+        )
+
+    return_dict = {
+        "repo_path": REPO_PATH,
+        "n": n,
+        "commits": commits,
+        # this field was added because the agent was getting the ordering wrong in testing
+        "commit_ordering": "most recent commit comes first in the commits list",
+    }
+    return json.dumps(return_dict, indent=2)
+
 python_repl = PythonREPLTool()
 read_file = ReadFileTool(root_dir=REPO_PATH)
 list_dir = ListDirectoryTool(root_dir=REPO_PATH)
 file_search = FileSearchTool(root_dir=REPO_PATH)
 
-tools = [execute_command, python_repl, repo_summary, read_file, list_dir, file_search]
+tools = [execute_command, python_repl, repo_summary, recent_commits, read_file, list_dir, file_search]
 tool_node = ToolNode(tools)
 
 # -------------------------
