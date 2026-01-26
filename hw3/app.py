@@ -319,12 +319,107 @@ def recent_commits(n: int = 10) -> str:
     }
     return json.dumps(return_dict, indent=2)
 
+@tool
+def diff_changes() -> str:
+    """
+    Provides diffs per file for both unstaged and staged changes.
+
+    Returns JSON with the following keys:
+      - repo_path: contains the repository's path
+      - unstaged: unstaged files with the subfields
+          - files: list of filenames included
+          - diffs: per file diffs 
+      - staged: staged files with the subfields
+          - files: list of filenames included
+          - diffs: per file diffs 
+      - truncated: true if any diffs had to be truncated (therefore if true, be aware you do not have the full diff for all files)
+      - limits: the maximum sizes before truncation happens
+          - "max_files_per_bucket": max number of files each of staged or unstaged can hold
+          - "max_chars_total": total number of allowed character across all diffs
+    """
+    def run(cmd: list[str]) -> tuple[int, str, str]:
+        r = subprocess.run(
+            cmd,
+            cwd=REPO_PATH,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        return r.returncode, r.stdout, r.stderr
+
+    rc, out, err = run(["git", "diff", "--name-only"])
+    if rc != 0:
+        return json.dumps({"error": err.strip()}, indent=2)
+    unstaged_files = [ln.strip() for ln in out.splitlines() if ln.strip()]
+    rc, out, err = run(["git", "diff", "--cached", "--name-only"])
+    if rc != 0:
+        return json.dumps({"error": err.strip()}, indent=2)
+    staged_files = [ln.strip() for ln in out.splitlines() if ln.strip()]
+
+    max_files_per_bucket = 10
+    max_chars_total = 30000
+    total = 0
+    truncated = False
+    unstaged_diffs: dict[str, str] = {}
+    staged_diffs: dict[str, str] = {}
+
+    def add_diff(bucket: dict[str, str], cmd: list[str], path: str) -> None:
+        nonlocal total, truncated
+        if truncated:
+            return
+
+        rc, diff, err = run(cmd)
+        if rc != 0:
+            bucket[path] = f"Error:\n{err.strip()}"
+            return
+
+        # if we reach the limit
+        if total + len(diff) > max_chars_total:
+            remaining = max_chars_total - total
+            if remaining > 0:
+                bucket[path] = diff[:remaining] + "\n...TRUNCATED...\n"
+            truncated = True
+            return
+
+        bucket[path] = diff
+        total += len(diff)
+
+    for path in unstaged_files[:max_files_per_bucket]:
+        add_diff(unstaged_diffs, ["git", "diff", "--", path], path)
+        if truncated:
+            break
+
+    for path in staged_files[:max_files_per_bucket]:
+        add_diff(staged_diffs, ["git", "diff", "--cached", "--", path], path)
+        if truncated:
+            break
+
+    return json.dumps(
+        {
+            "repo_path": REPO_PATH,
+            "unstaged": {
+                "files": unstaged_files,
+                "diffs": unstaged_diffs,
+            },
+            "staged": {
+                "files": staged_files,
+                "diffs": staged_diffs,
+            },
+            "truncated": truncated,
+            "limits": {
+                "max_files_per_bucket": max_files_per_bucket,
+                "max_total_chars": max_chars_total,
+            },
+        },
+        indent=2,
+    )
+
 python_repl = PythonREPLTool()
 read_file = ReadFileTool(root_dir=REPO_PATH)
 list_dir = ListDirectoryTool(root_dir=REPO_PATH)
 file_search = FileSearchTool(root_dir=REPO_PATH)
 
-tools = [execute_command, python_repl, repo_summary, recent_commits, read_file, list_dir, file_search]
+tools = [execute_command, python_repl, repo_summary, recent_commits, diff_changes, read_file, list_dir, file_search]
 tool_node = ToolNode(tools)
 
 # -------------------------
