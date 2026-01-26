@@ -419,8 +419,32 @@ read_file = ReadFileTool(root_dir=REPO_PATH)
 list_dir = ListDirectoryTool(root_dir=REPO_PATH)
 file_search = FileSearchTool(root_dir=REPO_PATH)
 
-tools = [execute_command, python_repl, repo_summary, recent_commits, diff_changes, read_file, list_dir, file_search]
-tool_node = ToolNode(tools)
+# per function tool nodes
+git_tools = [repo_summary, recent_commits, diff_changes]
+fs_tools = [read_file, list_dir, file_search]
+repl_tools = [python_repl]
+terminal_tools = [execute_command]
+
+git_tools_node = ToolNode(git_tools)
+fs_tools_node = ToolNode(fs_tools)
+repl_tools_node = ToolNode(repl_tools)
+terminal_tools_node = ToolNode(terminal_tools)
+
+# mapping to give tool name -> tool node
+TOOL_TO_NODE: dict[str, str] = {
+    "repo_summary": "git_tools",
+    "recent_commits": "git_tools",
+    "diff_changes": "git_tools",
+    "read_file": "fs_tools",
+    "list_directory": "fs_tools",
+    "file_search": "fs_tools",
+    "python_repl": "repl_tools",
+    "Python_REPL": "repl_tools",
+    "execute_command": "terminal_tools",
+}
+
+# tools to get human review for
+DANGEROUS_TOOL_NODES = {"terminal_tools", "repl_tools"}
 
 # -------------------------
 # LLM
@@ -431,7 +455,7 @@ llm = ChatGoogleGenerativeAI(
     safety_settings={
         HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT: HarmBlockThreshold.BLOCK_NONE
     },
-).bind_tools(tools)
+).bind_tools(git_tools + fs_tools + repl_tools + terminal_tools)
 
 # -------------------------
 # Graph nodes
@@ -449,21 +473,39 @@ def human_review_node(state: MessagesState):
 # -------------------------
 # Routing
 # -------------------------
-def route_after_call(state: MessagesState) -> Literal["human_review", END]:
+def route_after_call(state: MessagesState) -> Literal[
+    "human_review",
+    "git_tools",
+    "fs_tools",
+    "repl_tools",
+    "terminal_tools",
+    END,
+]:
     last = state["messages"][-1]
     if isinstance(last, AIMessage) and last.tool_calls:
-        return "human_review"
+        # only get human review on DANGEROUS_TOOL_NODES
+        tool_name = last.tool_calls[0]["name"]
+        node = TOOL_TO_NODE.get(tool_name)
+        if node is None:
+            return "human_review"
+        if node in DANGEROUS_TOOL_NODES:
+            return "human_review"
+        return node
     return END
 
 
-def route_after_human(state: MessagesState) -> Literal["tools", "call"]:
+def route_after_human(state: MessagesState) -> Literal["git_tools", "fs_tools", "repl_tools", "terminal_tools", "call"]:
     """
     If the last message is still an AI tool call → user approved → execute tool.
     Otherwise → go back to model.
     """
     last = state["messages"][-1]
     if isinstance(last, AIMessage) and last.tool_calls:
-        return "tools"
+        tool_name = last.tool_calls[0]["name"]
+        node = TOOL_TO_NODE.get(tool_name)
+        if node is None:
+            return "call"
+        return node
     return "call"
 
 # -------------------------
@@ -474,14 +516,20 @@ workflow = StateGraph(MessagesState)
 
 workflow.add_node("call", call_model)
 workflow.add_node("human_review", human_review_node)
-workflow.add_node("tools", tool_node)
+workflow.add_node("git_tools", git_tools_node)
+workflow.add_node("fs_tools", fs_tools_node)
+workflow.add_node("repl_tools", repl_tools_node)
+workflow.add_node("terminal_tools", terminal_tools_node)
 
 workflow.set_entry_point("call")
 
 workflow.add_conditional_edges("call", route_after_call)
 workflow.add_conditional_edges("human_review", route_after_human)
 
-workflow.add_edge("tools", "call")
+workflow.add_edge("git_tools", "call")
+workflow.add_edge("fs_tools", "call")
+workflow.add_edge("repl_tools", "call")
+workflow.add_edge("terminal_tools", "call")
 
 app = workflow.compile(
     checkpointer=MemorySaver(),
