@@ -2,14 +2,17 @@ import os
 import sys
 import subprocess
 import json
-from typing import Literal
+import textwrap
+from typing import Literal, Any, Optional, TypedDict
+from langchain_core import messages
 from pydantic import BaseModel, Field, model_validator
 
 from langgraph.graph import StateGraph, MessagesState, END
+from langgraph.graph.message import AnyMessage
 from langgraph.prebuilt import ToolNode
 from langgraph.checkpoint.memory import MemorySaver
 
-from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
+from langchain_core.messages import HumanMessage, AIMessage, ToolMessage, BaseMessage
 from langchain_core.tools import tool
 
 from langchain_experimental.tools import PythonREPLTool
@@ -444,27 +447,172 @@ TOOL_TO_NODE: dict[str, str] = {
 }
 
 # tools to get human review for
-DANGEROUS_TOOL_NODES = {"terminal_tools", "repl_tools"}
+DANGEROUS_TOOL_NODES = {"terminal_tools"}
 
 # -------------------------
 # LLM
 # -------------------------
 from langchain_google_genai import ChatGoogleGenerativeAI, HarmCategory, HarmBlockThreshold
-llm = ChatGoogleGenerativeAI(
+tools_llm = ChatGoogleGenerativeAI(
     model=os.getenv("GOOGLE_MODEL"),
     safety_settings={
         HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT: HarmBlockThreshold.BLOCK_NONE
     },
 ).bind_tools(git_tools + fs_tools + repl_tools + terminal_tools)
+planner_llm = ChatGoogleGenerativeAI(
+    model=os.getenv("GOOGLE_MODEL"),
+    safety_settings={
+        HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT: HarmBlockThreshold.BLOCK_NONE
+    },
+)
 
 # -------------------------
 # Graph nodes
 # -------------------------
-def call_model(state: MessagesState):
-    response = llm.invoke(state["messages"])
+class AppState(TypedDict):
+    messages: list[AnyMessage]
+    user_request: str
+    plan: Optional[dict[str, Any]]
+    step_index: int
+    step_results: dict[str, Any]
+    completed_steps: set[int]
+
+#def call_model(state: MessagesState):
+#    response = tools_llm.invoke(state["messages"])
+#    return {"messages": [response]}
+
+def plan_node(state: AppState):
+    user_request = state["user_request"]
+
+    prompt = f"""
+    You are a planner for use in a dev assistant tool (operating inside a local git repository).
+    You MUST Return STRICT JSON only that follows the below schema exactly.
+
+    Schema:
+    {{
+      "steps": [
+        {{ "type": "repo_summary" }},
+        {{ "type": "recent_commits", "n": 3 }},
+        {{ "type": "diff_changes" }},
+        {{ "type": "run_tests", "target": "<path or module>" }},
+        {{ "type": "git_stage", "paths": ["<path>"] }},
+        {{ "type": "git_commit", "message": "<message>" }},
+        {{ "type": "git_push" }},
+        {{
+          "type": "conditional",
+          "if": "tests_pass",
+          "then": [ ...steps... ],
+          "else": [ ...steps... ]
+        }}
+        {{ "type": "respond" }},
+      ]
+    }}
+
+    Rules:
+    - Create steps that correspond only for what the user asked.
+    - Ensure there is always a final step in the plan of type "respond" (except for plans that use run_tests step) so that every plan ends in a natural language response
+    - Prefer git tools (repo_summary/recent_commits/diff_changes) for git questions, but use other tools if these can not accomplish the task.
+    - For unit test requests, include run_tests and expect execution via filesystem tools + PythonREPL.
+    - Only include git_stage/git_commit/git_push if that is explicitly requested by the user.
+    - recent_commits(n) must be between 1 and 30.
+
+    Return the expected JSON only. Include nothing else.
+
+    User request: {user_request}
+    """
+
+    # the model kept putting JSON in code blocks, so this will hopefully make this more robust
+    def extract_json(text: str) -> str:
+        text = text.strip()
+        if text.startswith("```"):
+            lines = text.splitlines()
+            lines = lines[1:]
+            # remove trailing ```
+            if lines and lines[-1].strip().startswith("```"):
+                lines = lines[:-1]
+            text = "\n".join(lines).strip()
+        return text
+    raw = planner_llm.invoke(prompt).content
+    cleaned_up = extract_json(raw)
+
+    try:
+        plan = json.loads(cleaned_up)
+        if not isinstance(plan, dict) or "steps" not in plan:
+            plan = {"error": "malformed_plan", "raw": raw, "steps": []}
+    except Exception as e:
+        plan = {"error": f"json_parse_failed: {e}", "raw": raw, "steps": []}
+
+    plan_msg = AIMessage(content="PLAN\n" + json.dumps(plan, indent=2))
+    return {"plan": plan, "step_index": 0, "step_results": {}, "completed_steps": set(), "messages": [plan_msg]}
+
+def execute_step_node(state: AppState):
+    plan = state.get("plan") or {}
+    steps = plan.get("steps", [])
+    i = state.get("step_index", 0)
+    completed = state.get("completed_steps", set())
+    # to avoid duplicate tool calls
+    if i in completed:
+      return {}
+
+    if not isinstance(steps, list) or i >= len(steps):
+        return {}
+
+    step = steps[i]
+    # this should be the final step in all plans, so we pass a different instruction and return.
+    if isinstance(step, dict) and step.get("type") == "respond":
+        prompt = HumanMessage(content=(
+            f"Original user request: {state['user_request']}\n\n"
+            "Summarize the tool results as relevant to the above user request.\n"
+            "If one of the tool calls was a unit test, and test execution ran zero tests, say so explicitly.\n"
+            "Do not call tools."
+        ))
+        response = tools_llm.invoke(state["messages"] + [prompt])
+        return {"messages": [response]}
+
+    if isinstance(step, dict) and step.get("type") == "run_tests":
+        target = step.get("target", "")
+        code = textwrap.dedent(f""" 
+        import os, importlib.util, unittest
+        path = {json.dumps(target)}
+        spec = importlib.util.spec_from_file_location("target_module", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        suite = unittest.defaultTestLoader.discover(start_dir=".", pattern="test*.py"
+        result = unittest.TextTestRunner(verbosity=2).run(suite)
+        print({{"ran": result.testsRun, "failures": len(result.failures), "errors": len(result.errors)}})
+        """).strip() #dedent since the indent was causing errors in REPL
+        prompt = HumanMessage(content=(
+            f"Run unit tests for {target} using ONLY Python_REPL and unittest.\n"
+            "Call Python_REPL exactly once with the following code:\n\n" + code
+        ))
+        response = tools_llm.invoke(state["messages"] + [prompt])
+        return {"messages": [response]}
+
+    instruction = {
+        "step_index": i,
+        "step": step,
+        "repo_path": REPO_PATH,
+        "rules": [
+            "Execute ONLY this one step.",
+            "If a tool is needed, then call the appropriate tool.",
+            "You MUST make at most ONE tool call.",
+            "Do not advance the plan yourself. You are just executing this one step",
+            "If the step is complete, just respond with a normal message and do no tool calls.",
+        ],
+    }
+
+    exec_msg = HumanMessage(content="EXECUTE_STEP\n" + json.dumps(instruction, indent=2))
+    #dbg = AIMessage(content=f"EXEC_STEP index={i} step={json.dumps(step)}")
+    response = tools_llm.invoke(state["messages"] + [exec_msg])
     return {"messages": [response]}
 
-def human_review_node(state: MessagesState):
+def advance_step_node(state: AppState):
+    i = state.get("step_index", 0)
+    completed = state.get("completed_steps", set())
+    completed.add(i)
+    return {"step_index": i + 1, "completed_steps": completed}
+
+def human_review_node(state: AppState):
     """
     No message to return.  Execution pauses here due to interrupt_before.
     """
@@ -473,17 +621,44 @@ def human_review_node(state: MessagesState):
 # -------------------------
 # Routing
 # -------------------------
-def route_after_call(state: MessagesState) -> Literal[
+
+#def route_after_call(state: AppState) -> Literal[
+#    "human_review",
+#    "git_tools",
+#    "fs_tools",
+#    "repl_tools",
+#    "terminal_tools",
+#    END,
+#]:
+#    last = state["messages"][-1]
+#    if isinstance(last, AIMessage) and last.tool_calls:
+#        # only get human review on DANGEROUS_TOOL_NODES
+#        tool_name = last.tool_calls[0]["name"]
+#        node = TOOL_TO_NODE.get(tool_name)
+#        if node is None:
+#            return "human_review"
+#        if node in DANGEROUS_TOOL_NODES:
+#            return "human_review"
+#        return node
+#    return END
+
+def route_after_execute_step(state: AppState) -> Literal[
     "human_review",
     "git_tools",
     "fs_tools",
     "repl_tools",
     "terminal_tools",
+    "advance_step",
     END,
 ]:
     last = state["messages"][-1]
+    plan = state.get("plan") or {}
+    steps = plan.get("steps", [])
+    i = state.get("step_index")
+    if not isinstance(steps, list) or i >= len(steps):
+        return END
+
     if isinstance(last, AIMessage) and last.tool_calls:
-        # only get human review on DANGEROUS_TOOL_NODES
         tool_name = last.tool_calls[0]["name"]
         node = TOOL_TO_NODE.get(tool_name)
         if node is None:
@@ -491,10 +666,11 @@ def route_after_call(state: MessagesState) -> Literal[
         if node in DANGEROUS_TOOL_NODES:
             return "human_review"
         return node
-    return END
 
+    # since no tool calls, then advance to next step
+    return "advance_step"
 
-def route_after_human(state: MessagesState) -> Literal["git_tools", "fs_tools", "repl_tools", "terminal_tools", "call"]:
+def route_after_human(state: AppState) -> Literal["git_tools", "fs_tools", "repl_tools", "terminal_tools", "execute_step"]:
     """
     If the last message is still an AI tool call → user approved → execute tool.
     Otherwise → go back to model.
@@ -504,32 +680,37 @@ def route_after_human(state: MessagesState) -> Literal["git_tools", "fs_tools", 
         tool_name = last.tool_calls[0]["name"]
         node = TOOL_TO_NODE.get(tool_name)
         if node is None:
-            return "call"
+            return "execute_step"
         return node
-    return "call"
+    return "execute_step"
 
 # -------------------------
 # Build workflow
 # -------------------------
 
-workflow = StateGraph(MessagesState)
+workflow = StateGraph(AppState)
 
-workflow.add_node("call", call_model)
+#workflow.add_node("call", call_model)
+workflow.add_node("plan", plan_node)
+workflow.add_node("execute_step", execute_step_node)
+workflow.add_node("advance_step", advance_step_node)
 workflow.add_node("human_review", human_review_node)
 workflow.add_node("git_tools", git_tools_node)
 workflow.add_node("fs_tools", fs_tools_node)
 workflow.add_node("repl_tools", repl_tools_node)
 workflow.add_node("terminal_tools", terminal_tools_node)
+workflow.set_entry_point("plan")
 
-workflow.set_entry_point("call")
-
-workflow.add_conditional_edges("call", route_after_call)
+#workflow.add_conditional_edges("call", route_after_call)
+workflow.add_conditional_edges("execute_step", route_after_execute_step)
 workflow.add_conditional_edges("human_review", route_after_human)
 
-workflow.add_edge("git_tools", "call")
-workflow.add_edge("fs_tools", "call")
-workflow.add_edge("repl_tools", "call")
-workflow.add_edge("terminal_tools", "call")
+workflow.add_edge("plan", "execute_step")
+workflow.add_edge("advance_step", "execute_step")
+workflow.add_edge("git_tools", "advance_step")
+workflow.add_edge("fs_tools", "advance_step")
+workflow.add_edge("repl_tools", "advance_step")
+workflow.add_edge("terminal_tools", "advance_step")
 
 app = workflow.compile(
     checkpointer=MemorySaver(),
@@ -588,7 +769,12 @@ while True:
 
     inputs = [HumanMessage(content=user_input)]
 
-    for event in app.stream({"messages": inputs}, thread, stream_mode="values"):
+    last = 0
+    for event in app.stream(
+        {"messages": inputs, "user_request": user_input, "plan": None, "step_index": 0, "step_results": {}, "completed_steps": set()},
+        thread,
+        stream_mode="values",
+    ):
         event["messages"][-1].pretty_print()
 
     while app.get_state(thread).next:
@@ -596,4 +782,3 @@ while True:
 
         for event in app.stream(None, thread, stream_mode="values"):
             event["messages"][-1].pretty_print()
-
