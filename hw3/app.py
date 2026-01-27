@@ -447,7 +447,7 @@ TOOL_TO_NODE: dict[str, str] = {
 }
 
 # tools to get human review for
-DANGEROUS_TOOL_NODES = {"terminal_tools"}
+DANGEROUS_TOOL_NODES = {"terminal_tools", "repl_tools"}
 
 # -------------------------
 # LLM
