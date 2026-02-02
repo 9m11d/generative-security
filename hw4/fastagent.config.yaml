@@ -3,3 +3,7 @@ mcp:
    fetch:
     command: "python"
     args: ["-m", "mcp_server_fetch"]
+
+   customutils:
+    command: "python"
+    args: ["mcp-server.py", "stdio"]

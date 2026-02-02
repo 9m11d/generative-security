@@ -1,0 +1,5 @@
+# screencast notes
+
+## Shortcomings
+
+- url check would not detect if DNS redirects to unsafe URL
