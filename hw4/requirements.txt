@@ -5,4 +5,4 @@ langgraph
 langchain-mcp-adapters
 langchain-openai
 mcp-server-fetch
-fast-agent-mcp
+fast-agent-mcp==0.4.47
