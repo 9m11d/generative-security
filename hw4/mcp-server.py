@@ -1,10 +1,13 @@
-import sys, ipaddress
+import sys, ipaddress, re
 from urllib.parse import urlparse
 from typing import Dict, Any
 
 from fastmcp import FastMCP
-
 mcp = FastMCP("customutils")
+
+# match markdown headers
+# multiline mode; capture 1-6 leading '#' with one space after
+HEADING_RE = re.compile(r"(?m)^(#{1,6})\s+(.+?)\s*$")
 
 def _is_ip_literal(host: str) -> bool:
   """
@@ -91,6 +94,30 @@ async def is_safe_url(url: str) -> Dict[str, Any]:
   # else, valid url
   return {"ok": True, "reason": "ok"}
 
+
+@mcp.tool()
+async def extract_headings(markdown: str) -> Dict[str, Any]:
+  """
+  Extract markdown headings from a markdown styled string.
+
+  Args:
+    markdown (str): full markdown text (which is returned from the fetch MCP tool).
+
+  Returns JSON:
+    dict: { "headings": [ "## example heading 1", "### example heading 2" ] }
+  """
+  markdown = markdown or ""
+  headings: List[str] = []
+
+  for m in HEADING_RE.finditer(markdown):
+    hashes = m.group(1)
+    text = m.group(2).strip()
+    if text:
+      headings.append(f"{hashes} {text}")
+
+  return {
+    "headings": headings
+  }
 
 if __name__ == "__main__":
   if sys.argv[1] == 'stdio':
