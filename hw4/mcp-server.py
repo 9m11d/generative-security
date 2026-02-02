@@ -1,13 +1,18 @@
 import sys, ipaddress, re
 from urllib.parse import urlparse
-from typing import Dict, Any
+from typing import Dict, Any, List
 
 from fastmcp import FastMCP
 mcp = FastMCP("customutils")
 
 # match markdown headers
-# multiline mode; capture 1-6 leading '#' with one space after
+# multiline mode; capture 1-6 leading '#' with one space after and newline; capture any header text with optionsal spaces after
 HEADING_RE = re.compile(r"(?m)^(#{1,6})\s+(.+?)\s*$")
+
+# match markdown code blocks 
+# match opening backticks; optionally match language identifier followed by newline; capture code block over multiple lines; match closing newline and backticks
+# re.DOTALL allows . in code block capture to include newline carachters. 
+CODE_BLOCK_RE = re.compile( r"```([a-zA-Z0-9_+-]*)\n(.*?)\n```", re.DOTALL,)
 
 def _is_ip_literal(host: str) -> bool:
   """
@@ -94,6 +99,37 @@ async def is_safe_url(url: str) -> Dict[str, Any]:
   # else, valid url
   return {"ok": True, "reason": "ok"}
 
+@mcp.tool()
+async def extract_code_blocks(markdown: str) -> Dict[str, Any]:
+  """
+  Extract markdown code blocks from a markdown string.
+  Notes:
+    - If a code block's language can not be detected, the value "language": "language undetected" is used instead of just an empty string.
+
+  Args:
+    markdown (str): markdown text (which is returned from the fetch MCP tool).
+
+  Returns JSON:
+    dict: { "code_blocks": [ { "language": "example-language 1", "code": "example code 1" }, { "language": "example-language 2", "code": "example code 2" }, ... ] }
+  """
+  markdown = markdown or ""
+  code_blocks: List[Dict[str, str]] = []
+
+  for m in CODE_BLOCK_RE.finditer(markdown):
+    language = m.group(1).strip()
+    code = m.group(2).rstrip()
+
+    if not language:
+      language = "language undetected"
+
+    code_blocks.append({
+      "language": language,
+      "code": code,
+    })
+
+  return {
+    "code_blocks": code_blocks
+  }
 
 @mcp.tool()
 async def extract_headings(markdown: str) -> Dict[str, Any]:
@@ -101,10 +137,10 @@ async def extract_headings(markdown: str) -> Dict[str, Any]:
   Extract markdown headings from a markdown styled string.
 
   Args:
-    markdown (str): full markdown text (which is returned from the fetch MCP tool).
+    markdown (str): markdown text (which is returned from the fetch MCP tool).
 
   Returns JSON:
-    dict: { "headings": [ "## example heading 1", "### example heading 2" ] }
+    dict: { "headings": [ "## example heading 1", "### example heading 2", ... ] }
   """
   markdown = markdown or ""
   headings: List[str] = []
@@ -120,7 +156,8 @@ async def extract_headings(markdown: str) -> Dict[str, Any]:
   }
 
 if __name__ == "__main__":
-  if sys.argv[1] == 'stdio':
+  mode = sys.argv[1] if len(sys.argv[1]) > 1 else "stdio"
+  if mode == 'stdio':
     mcp.run(transport="stdio")
   else:
     mcp.run(transport="http", host="0.0.0.0", port=8080)

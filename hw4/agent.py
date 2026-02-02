@@ -26,6 +26,7 @@ fast = FastAgent("Fetch Agent")
     "3) If you need a high level overview of the documentation or a summary, use customutils.extract_headings to get markdown headings.\n"
     "4) If you need to answer questions regarding code, customutils.extract_code_blocks may be able to find any code blocks in the documentation.\n"
     "5) If the answer is not present in fetched content, say so, DO NOT invent material.\n"
+    "6) If the user asks for headers/headings/sections from documentation, you MUST call customutils.extract_headings.\n"
   ),
   model = get_model(),
   servers = ["fetch", "customutils"],

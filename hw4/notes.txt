@@ -2,4 +2,4 @@
 
 ## Shortcomings
 
-- url check would not detect if DNS redirects to unsafe URL
+- url check would not detect if DNS redirects to unsafe URL (DNS rebinding attacks, etc)
