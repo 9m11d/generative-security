@@ -15,7 +15,7 @@ def get_model() -> str:
 fast = FastAgent("Fetch Agent")
 
 """
-
+Passes the model and instruction to FastAgent with the two MCP servers specified: fetch (http), and customutils (stdio)
 """
 @fast.agent(
   instruction=(
@@ -34,6 +34,11 @@ fast = FastAgent("Fetch Agent")
 )
 
 async def main():
+  """
+  Main function (no args or Return)
+
+  Ascynchronously run the agent (with the earlier passed MCP servers) client in interactive mode
+  """
   async with fast.run() as agent:
     await agent.interactive()
 
