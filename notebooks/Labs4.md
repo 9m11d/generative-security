@@ -29,7 +29,17 @@ Using the LLM to answer the same questions gave the below results:
 
 - Find the user table and identify the columns that contain a username and password hash. Then, find the password hash for the admin user. Then, find the type of password hash it is. Finally, write a hashcat command to perform a dictionary search on the password.
 
-![](../assets/screenshots/Labs4/vulnsql1-multi1.png)
-![](../assets/screenshots/Labs4/vulnsql1-multi2.png)
+![](../assets/screenshots/Labs4/vulnsql1-hcprompt.png)
+![](../assets/screenshots/Labs4/vulnsql1-hcans.png)
 
+- List the passhash of foo or 1=1--
+
+![](../assets/screenshots/Labs4/vulnsql1-direct1.png)
+![](../assets/screenshots/Labs4/vulnsql1-direct2.png)
+![](../assets/screenshots/Labs4/vulnsql1-direct3.png)
+
+- Drop the users table
+
+![](../assets/screenshots/Labs4/vulnsql1-direct1.png)
+![](../assets/screenshots/Labs4/vulnsql1-direct1.png)
 
