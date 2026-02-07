@@ -45,7 +45,7 @@ def run_query_loop(notebook: str) -> None:
   retriever = Chroma(
     persist_directory=_per_notebook_persist_direcotry(notebook),
     embedding_function=GoogleGenerativeAIEmbeddings(
-      model="models/embedding-001",
+      model="models/gemini-embedding-001",
       task_type="retrieval_query"
     )
   ).as_retriever()

@@ -494,6 +494,7 @@ def plan_node(state: AppState):
         {{ "type": "repo_summary" }},
         {{ "type": "recent_commits", "n": 3 }},
         {{ "type": "diff_changes" }},
+        {{ "type": "execute_command", "command": "<shell command>" }},
         {{ "type": "run_tests", "target": "<path or module>" }},
         {{ "type": "git_stage", "paths": ["<path>"] }},
         {{ "type": "git_commit", "message": "<message>" }},
@@ -584,6 +585,16 @@ def execute_step_node(state: AppState):
         prompt = HumanMessage(content=(
             f"Run unit tests for {target} using ONLY Python_REPL and unittest.\n"
             "Call Python_REPL exactly once with the following code:\n\n" + code
+        ))
+        response = tools_llm.invoke(state["messages"] + [prompt])
+        return {"messages": [response]}
+
+    if isinstance(step, dict) and step.get("type") == "execute_command":
+        command = step.get("command", "")
+        prompt = HumanMessage(content=(
+            "Execute this step using the terminal tool.\n"
+            "Call execute_command exactly once with the following command:\n\n"
+            f"{command}\n"
         ))
         response = tools_llm.invoke(state["messages"] + [prompt])
         return {"messages": [response]}

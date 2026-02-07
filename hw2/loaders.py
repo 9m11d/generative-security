@@ -52,7 +52,7 @@ def _open_vectorstore(notebook: str) -> Chroma:
   return Chroma(
     persist_directory=str(persist_directory),
     embedding_function=GoogleGenerativeAIEmbeddings(
-      model="models/embedding-001",
+      model="models/gemini-embedding-001",
       task_type="retrieval_query"
     )
   )

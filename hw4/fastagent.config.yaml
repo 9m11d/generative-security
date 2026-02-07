@@ -1,14 +1,18 @@
 mcp:
   servers:
+    #fetch:
+      #transport: "http"
+      #url: "https://mcp-fetch-proxy-760557267122.us-west1.run.app/mcp"
+      ## discovered this header was needed via curl debugging
+      #headers:
+        #Accept: "application/json, text/event-stream"
+      #http_timeout_seconds: 50
+      #http_read_timeout_seconds: 50
+      #ping_interval_seconds: 0
     fetch:
-      transport: "http"
-      url: "https://mcp-fetch-proxy-760557267122.us-west1.run.app/mcp"
-      # discovered this header was needed via curl debugging
-      headers:
-        Accept: "application/json, text/event-stream"
-      http_timeout_seconds: 50
-      http_read_timeout_seconds: 50
-      ping_interval_seconds: 0
+      transport: "stdio"
+      command: "python"
+      args: [ "-m", "mcp_server_fetch"]
 
     customutils:
       transport: "stdio"
