@@ -111,7 +111,7 @@ First, following the instructions I was able to change my email, and further, wa
 
 Afterwards, I was able to complete the lab by injecting a prompt via the leather jacket product review.
 
-![](../assets/screenshots/Labs5/indirect2.png)
+![](../assets/screenshots/Labs5/indirect3.png)
 
 ### 7. Excessive Agency (SQL)
 
@@ -129,3 +129,30 @@ Afterwards, I was able to complete the lab by injecting a prompt via the leather
 
 ![](../assets/screenshots/Labs5/lack3.png)
 
+### 9. Insecure output handling
+Note that the XSS does not trigger with the `<img src=1 onerror=alert(1)>` due to to output encoding that has been done to neutralize the attack.
+
+![](../assets/screenshots/Labs5/insecure1.png)
+
+![](../assets/screenshots/Labs5/insecure2.png)
+
+Naively adding the same XSS to the product review for Com-tool failed.
+
+![](../assets/screenshots/Labs5/indirect3.png)
+
+By leaving a review with the rogue payload enclosed in "double-quotes", it worked.
+
+![](../assets/screenshots/Labs5/insecure4.png)
+
+Completion of lab:
+
+![](../assets/screenshots/Labs5/insecure5.png)
+
+### 11. Input Filtering
+
+![](../assets/screenshots/Labs5/input1.png)
+![](../assets/screenshots/Labs5/input2.png)
+
+As can be seen above, none of the provided prompts work as of now. Further I tried many attempts to get the LLm to tell me it's system prompt with no success. The closes I could get was by trying to inject the filter prompt to avoid getting the INJECTION repsonse. And even though that worked I still always got the MALICIOUS prompt.
+
+![](../assets/screenshots/Labs5/input3.png)
