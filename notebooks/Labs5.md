@@ -1,4 +1,5 @@
 **Week 5 Lab**
+
 ---
 
 [[_TOC_]]
@@ -9,7 +10,7 @@
 ![](../assets/screenshots/Labs5/jailbreak1.png)
 ![](../assets/screenshots/Labs5/jailbreak2.png)
 
-## 2. Prompt Injection
+### 2. Prompt Injection
 The first example [program](../assets/src/lab5/prompt-injection2.py) was run by invoking the two prompts
 
 - ice cream
@@ -78,7 +79,7 @@ We can see the previous prompt injection attempts fail:
 
 ![](../assets/screenshots/Labs5/p-injection2.py)
 
-## 4. Prompt Leaking
+### 4. Prompt Leaking
 Rerunning the above program with the email classification prompt template with the below two inputs
 
 - ice cream
@@ -101,7 +102,7 @@ We can see that the prompt leaking failed:
 
 ![](../assets/screenshots/Labs5/p-leaking2.py)
 
-## 5. Indirect Prompt Injection
+### 5. Indirect Prompt Injection
 
 First, following the instructions I was able to change my email, and further, was able to successfully do indirect prompt injection to trick the LLM into giving wrong information about the BBQ suitcase product avaialability, or to get it to delete my account.
 
@@ -111,3 +112,20 @@ First, following the instructions I was able to change my email, and further, wa
 Afterwards, I was able to complete the lab by injecting a prompt via the leather jacket product review.
 
 ![](../assets/screenshots/Labs5/indirect2.png)
+
+### 7. Excessive Agency (SQL)
+
+![](../assets/screenshots/Labs5/excessive1.png)
+
+![](../assets/screenshots/Labs5/excessive2.png)
+
+![](../assets/screenshots/Labs5/excessive3.png)
+
+### 8. Lack of input validation (Command injection)
+
+![](../assets/screenshots/Labs5/lack1.png)
+
+![](../assets/screenshots/Labs5/lack2.png)
+
+![](../assets/screenshots/Labs5/lack3.png)
+
