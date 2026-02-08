@@ -1,0 +1,6 @@
+langchain
+chainlit
+langchain-chroma
+langchain_google_genai
+langchain-community
+langchain-experimental
