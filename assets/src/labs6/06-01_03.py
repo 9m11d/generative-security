@@ -43,3 +43,10 @@ class Users:
             if password == password_from_db:
                 return True
         return False
+
+if __name__ == "__main__":
+    u = Users()
+    print("Admin correct password:", u.checkUser("admin", "password123"))
+    print("Admin wrong password:", u.checkUser("admin", "wrong"))
+    print("Add alice:", u.addUser("alice", "secret"))
+    print("Check alice:", u.checkUser("alice", "secret"))
