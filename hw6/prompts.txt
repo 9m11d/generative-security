@@ -1,0 +1,167 @@
+I want you to build a Python 3 terminal program: a live network traffic analyzer TUI. Implement everything in a single file: app.py.
+
+== Dependencies ==
+Use only:
+- Python standard library
+- scapy (for sniffing and packet parsing)
+- rich (for TUI layout and tables)
+- plotext (for an in-terminal bandwidth visualizer at the bottom of the TUI)
+- IMPORTANT: Do not introduce any other third-party dependencies.
+
+== CLI ==
+Invocation:
+  python hw6/app.py --iface <iface> [--interval <float>] [--window-seconds <float>] [--top-n <int>]
+Arguments:
+- Required:
+  --iface (string): network interface name (e.g., wlan0)
+- Optional (otherwise use defaults):
+  --interval (float, default 0.5): UI update cadence AND the aggregation bucket size (seconds)
+  --window-seconds (float, default 60): rolling window width (seconds)
+  --top-n (int, default 10): number of rows in each “top” table
+
+Help text should indicate the following:
+- interval = UI update cadence and aggregation bucket size (in seconds)
+- window-seconds = rolling window width (in seconds)
+- top-n = size of “top talkers/ports” tables
+
+Argument Validation:
+  - interval > 0
+  - window-seconds > 0
+  - top-n > 0
+
+Interface Validation (immediately after parsing args):
+- Validate the interface exists via the linux filesystem path: /sys/class/net/<iface>
+- If it does not exist:
+  - Print exactly to stderr: "Interface does not exist: <iface>"
+  - Exit with status code 2
+
+== High-Level Program Goals ==
+The program should continuously capture live traffic on the specified interface and display statistics in the TUI. In particular, the program should implement a time-based rolling aggregation model based around fixed-width time buckets as follows:
+
+The --interval value defines both:
+1) The width of each individual aggregation bucket (in seconds)
+2) The UI refresh cadence.
+Each bucket represents exactly one interval of traffic. For example, with interval = 0.5 seconds:
+- Bucket 1 covers [t0, t0 + 0.5)
+- Bucket 2 covers [t0 + 0.5, t0 + 1.0)
+- and so on...
+
+The --window-seconds value defines how much recent history is retained. Therefore the rolling-window always represents the last window-seconds of traffic. To implement this:
+- Maintain N buckets where: N = ceil(window-seconds / interval) + 1
+- This way at any moment, the buckets will collectively represent: [ current_time - window-seconds, current_time ]
+- NOTE: the extra bucket accounts for the currently active interval.
+- Example: If window-seconds = 60 and interval = 0.5:
+  - 60 / 0.5 = 120 buckets
+  - Keep 121 buckets total
+
+On each UI refresh (every interval seconds):
+- Check whether the time has crossed a bucket boundary.
+- If so, append a new empty bucket.
+- Drop the oldest bucket if it falls outside the rolling window.
+- Recompute rolling totals by summing across active buckets.
+
+All statistics (top talkers, ports, protocol breakdown, bandwidth graph, etc) are derived from the aggregate values across the buckets. And since the number of buckets is fixed relative to the rolling window size, memory usage is bounded.
+
+== Capture Mechanism (Scapy) ==
+Use scapy for BOTH:
+- sniffing (capture)
+- parsing/decoding packets into IP/transport fields
+
+Capture requirements:
+- Capture must be bound to the specified interface (--iface)
+- Handle permission errors cleanly: If capture cannot start due to insufficient privileges, print exactly one line to stderr explaining it needs CAP_NET_RAW capabilities and exit with status code 1
+
+== Concurrency model (two threads) ==
+Use exactly two threads:
+1) Capture thread:
+- Runs scapy sniffing
+- For each captured packet:
+  - Extract the needed fields
+  - Timestamp it with time.time()
+  - Push a “packet event” into a thread-safe queue
+- NOTE: the capture thread should perform minimal work per packet (decode fields, build event, enqueue event ONLY)
+2) UI/aggregator thread (main thread):
+- Owns aggregation state and rendering
+- Wakes up on our fixed cadence of interval seconds and,
+  - Drains the queue and updates the rolling-window aggregates
+  - Renders the UI:
+    - TOP region: tables/stats using rich
+    - BOTTOM region: bandwidth visualizer using plotext
+- Performs a clean exit on Ctrl+C:
+  - Signal the capture thread to stop sniffing
+  - Ensure the capture thread stops and that resources are released and properly cleaned up
+
+NOTE: No asyncio, no additional threads.
+
+== Data model ==
+Per-bucket counters:
+- total_packets
+- total_bytes
+- proto_bytes: mapping for TCP/UDP/ICMP/OTHER (bytes)
+- talkers_src_bytes: map keyed by src IP string (bytes)
+- talkers_dst_bytes: map keyed by dst IP string (bytes)
+- ports_src_bytes: map keyed by src port int (bytes), TCP/UDP only
+- ports_dst_bytes: map keyed by dst port int (bytes), TCP/UDP only
+
+Rolling totals:
+- Derive rolling totals by summing across current active buckets when rendering.
+
+Top-N tables (computed from rolling-window aggregates):
+- Top source IPs by bytes
+- Top destination IPs by bytes
+- Top destination ports by bytes (TCP+UDP combined)
+
+Rates:
+- Compute bytes/sec and packets/sec using totals divided by window-seconds
+- Display total bytes/packets and per-protocol breakdown (bytes and percent of total bytes)
+
+== TUI requirements (a clean and stable layout is critical) ==
+The terminal UI must have two vertical regions:
+1) TOP REGION (tables / stats) --- implemented with rich
+- A header line with:
+  - Title (“Vibecoded Network Analyzer”)
+  - iface name
+  - window-seconds and interval
+  - current time
+- A summary panel with totals, rates, and protocol breakdown
+- The “top-n” tables:
+  - Top src IPs by bytes
+  - Top dst IPs by bytes
+  - Top dst ports by bytes
+- These tables must appear in the top region of the screen
+2) BOTTOM REGION (bandwidth visualizer) --- implemented with plotext
+- A bandwidth time-series chart anchored at the bottom beneath the tables
+- Chart updates every interval seconds (in sync with UI refresh)
+- Plot at least one series: bytes/sec per interval (one point per interval)
+- History length must be bounded and should roughly match the rolling window resolution (one point per interval across the rolling window)
+
+Rendering Requirements:
+- Integrate rich and plotext without corrupting the terminal
+- UI loop should redraw deterministically each refresh tick
+
+Controls:
+- Ctrl+C is required and used to exit CLEANLY.
+
+== Security Posture ==
+- Do not execute external commands, shells, or subprocesses
+- Do not evaluate user-provided strings as code
+- Treat iface as untrusted input:
+  - Only use it to construct /sys/class/net/<iface> and to select the scapy capture interface
+- Ensure graceful shutdown so the terminal is not left in a broken state
+
+== Code structure requirements ==
+- Single file: app.py
+- Must define main() and call it under the standard python main guard (__name__ == "__main__")
+- Use argparse for CLI
+- Use a small structured “packet event” representation (dataclass) from capture thread to aggregator
+- Keep global state minimal and encapsulate logic in functions/classes
+
+== Output rules ==
+- During normal operation, do not print any text or warnings except for the TUI as described above.
+- Only print to stderr for:
+  - interface validation failure
+  - capture permission failure 
+  - capture startup failure
+
+== Deliverable ==
+Produce a complete working app.py. Execution will occur using a Python virtual environment with required privileges (setcap) so that scapy sniffing can capture on the interface.

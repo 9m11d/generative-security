@@ -361,7 +361,7 @@ def main():
                 # Plotext writes to a string which we put in a Panel
                 plt.clear_figure()
                 plt.theme("dark")
-                plt.hlines()
+                plt.hline(0)
                 
                 # We need x-axis (time relative) and y-axis (rates)
                 y_data = history_rates
