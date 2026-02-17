@@ -10,3 +10,4 @@ __pycache__/
 .ruff_cache/
 rag_data/
 .fast-agent/
+.aider*

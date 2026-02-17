@@ -52,3 +52,60 @@ This way, I could show successful output in the screenshot.
 
 ### 4. Code Modification
 
+![](../assets/screenshots/labs6/6-04_1.png)
+
+![](../assets/screenshots/labs6/6-04_2.png)
+
+### 5. Code Styling
+Note: I returned to the ChatGPT web app.
+
+![](../assets/screenshots/labs6/6-05_1.png)
+
+### 6. Code Translation
+
+![](../assets/screenshots/labs6/6-06_1.png)
+
+![](../assets/screenshots/labs6/6-06_2.png)
+
+![](../assets/screenshots/labs6/6-06_3.png)
+
+![](../assets/screenshots/labs6/6-06_4.png)
+
+### 7. Regular Expressions
+
+![](../assets/screenshots/labs6/6-07_1.png)
+
+![](../assets/screenshots/labs6/6-07_2.png)
+
+![](../assets/screenshots/labs6/6-07_3.png)
+
+The above result for the `Give me a regular expression that matches all encodings of all localhost addresses` prompt was too long to fit on screen, so I copied it below in full:
+
+```
+^(?:(?i:localhost)|127(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}|(?:\[(?:(?:0{1,4}:){7}0{0,3}1|::1)\]|(?:(?:0{1,4}:){7}0{0,3}1|::1))|(?:\[(?:::ffff:127(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})\]|::ffff:127(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))(?:\:(?:6553[0-5]|655[0-2]\d|65[0-4]\d\d|6[0-4]\d{3}|[1-5]\d{4}|\d{1,4}))?$
+```
+
+As stated in the answer from the LLM, the above regular expression should cover the below possible IP address versions.
+
+- localhost (any case)
+- IPv4 loopback block 127.0.0.0/8 (strict octets)
+- IPv6 loopback ::1 and full form 0:0:0:0:0:0:0:1
+- IPv4-mapped IPv6 loopback ::ffff:127.x.x.x
+- Optional URL bracket form for IPv6 ([::1], [0:0:...:1])
+- Optional port (:0–:65535)
+
+It will not cover:
+
+- integer IPv4 forms like 2130706433
+- octal/hex dotted forms like 0x7f.0x0.0x0.0x1
+- percent-encoded host strings like %31%32%37.0.0.1
+- Unicode tricks
+
+I then prompted the LLM to validate `localhost` the right way in `python` with included unittests.
+
+![](../assets/screenshots/labs6/6-07_4.png)
+
+![](../assets/screenshots/labs6/6-07_5.png)
+
+## 06.2 Coding Agents
+### 
