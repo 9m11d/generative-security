@@ -108,4 +108,26 @@ I then prompted the LLM to validate `localhost` the right way in `python` with i
 ![](../assets/screenshots/labs6/6-07_5.png)
 
 ## 06.2 Coding Agents
-### 
+### 1. Exercise #1: Aider (Architect mode)
+
+![](../assets/screenshots/labs6/06-01_1-1.png)
+
+![](../assets/screenshots/labs6/06-01_1-2.png)
+
+![](../assets/screenshots/labs6/06-01_1-3.png)
+
+### 6. Exercise #2: Aider (Code mode)
+
+![](../assets/screenshots/labs6/06-01_2-1.png)
+
+![](../assets/screenshots/labs6/06-01_2-2.png)
+
+![](../assets/screenshots/labs6/06-01_2-3.png)
+
+![](../assets/screenshots/labs6/06-01_2-4.png)
+
+![](../assets/screenshots/labs6/06-01_2-5.png)
+
+![](../assets/screenshots/labs6/06-01_2-6.png)
+
+### 10. Exercise #3: Coding agents in IDEs
