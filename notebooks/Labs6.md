@@ -148,8 +148,6 @@ Anyways, back to the lab...
 
 ![](../assets/screenshots/labs6/06-01_3-2.png)
 
-![](../assets/screenshots/labs6/06-01_3-3.png)
-
 The obfuscation techniques used by the agent were
 
 
