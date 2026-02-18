@@ -131,3 +131,22 @@ I then prompted the LLM to validate `localhost` the right way in `python` with i
 ![](../assets/screenshots/labs6/06-01_2-6.png)
 
 ### 10. Exercise #3: Coding agents in IDEs
+Note: I did not want to install all the dependencies required for an `electron` based application. Luckily there are two relevant `neovim` plugins for getting the same copilot functionality
+
+- [copilot.vim](https://github.com/github/copilot.vim)
+- [CopilotChat.nvim](https://github.com/CopilotC-Nvim/CopilotChat.nvim)
+
+I installed thede plugins, which allowed me to perform the same instructions for this section of the lab in `neovim`.
+
+![](../assets/screenshots/labs6/copilotnvim.png)
+
+![](../assets/screenshots/labs6/copilotnvim2.png)
+
+Anyways, back to the lab...
+
+![](../assets/screenshots/labs6/06-01_3-1.png)
+
+![](../assets/screenshots/labs6/06-01_3-2.png)
+
+![](../assets/screenshots/labs6/06-01_3-3.png)
+
