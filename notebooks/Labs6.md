@@ -150,3 +150,12 @@ Anyways, back to the lab...
 
 ![](../assets/screenshots/labs6/06-01_3-3.png)
 
+The obfuscation techniques used by the agent were
+
+
+- Function Renaming: Descriptive function names have been replaced with short, alphanumeric identifiers (e.g., x9, u7, c5, f3). 
+- String Encoding (Base64): String literals—such as file modes ("rb", "wb"), file extensions (".pdf", .enc), paths ("/tmp/foo.zip"), and more are Base64 encoded.
+- Hardcoded Value Hiding: Key operational values are hidden within the encoded strings rather than being visible as plain text.
+
+
+
