@@ -1,9 +1,18 @@
 import os
 import subprocess
+import argparse
+import subprocess
+from pathlib import Path
 
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from langchain_core.tools import tool
+
+from langchain_chroma import Chroma
+import loaders
+
+persist_directory = str(Path("rag_data") / ".chromadb")
 
 # -------------------------
 # tools
@@ -95,26 +104,37 @@ def run_chat() -> int:
   llm = ChatGoogleGenerativeAI(model=model)
 
   tools = [execute_command, write_file, read_file, list_dir]
+  # moved outside loop to avoid redundant rebuild every iteration
+  tool_by_name = {t.name: t for t in tools}
   llm = llm.bind_tools(tools)
+
+  retriever = open_retriever()
 
   messages = [SystemMessage(content=SYSTEM)]
 
+  # move outside loop to avoid rebuilding in every iteration:
+  
   # main chat loop
   while True:
     user_input = input("hw7>> ").strip()
     if not user_input:
       break
 
+    # retreive docs and add relevant context as SystemMessage
+    docs = retriever.get_relevant_documents(user_input)
+    context = format_docs(docs)
+    context_msg = SystemMessage(content=f"documentation context\n\n{context}")
+
+    # get human input and invoke with context, if any
     messages.append(HumanMessage(content=user_input))
-    response = llm.invoke(messages)
+    response = llm.invoke(messages + [context_msg])
     messages.append(response)
 
     # if llm response was a tool call, call those tools and add results as ToolMessage
     if response.tool_calls:
       for call in response.tool_calls:
-        tool_fn = {t.name: t for t in tools}[call["name"]]
+        tool_fn = tool_by_name[call["name"]]
         result = tool_fn.invoke(call["args"])
-
         messages.append(
           ToolMessage(
             content=result,

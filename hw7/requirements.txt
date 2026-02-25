@@ -8,3 +8,5 @@ openapi-pydantic
 langchain-openai
 openai
 langchain-anthropic
+
+langchain-chroma
