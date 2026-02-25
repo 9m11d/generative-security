@@ -1,0 +1,10 @@
+langchain
+langchain-core
+langchain-community
+langchain_google_genai
+langchain-experimental
+langchainhub
+openapi-pydantic
+langchain-openai
+openai
+langchain-anthropic
