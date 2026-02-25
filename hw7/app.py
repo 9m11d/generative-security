@@ -121,7 +121,7 @@ def run_chat() -> int:
       break
 
     # retreive docs and add relevant context as SystemMessage
-    docs = retriever.get_relevant_documents(user_input)
+    docs = retriever.invoke(user_input)
     context = format_docs(docs)
     context_msg = SystemMessage(content=f"documentation context\n\n{context}")
 
