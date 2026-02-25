@@ -47,6 +47,29 @@ def list_dir(path: str = ".") -> str:
   return "\n".join(lines)
 
 # -------------------------
+# docs retrieval
+# -------------------------
+
+def open_retriever():
+  embeddings = GoogleGenerativeAIEmbeddings(
+    model="models/gemini-embedding-001",
+    task_type="retrieval_query",
+  )
+  vs = Chroma(
+    persist_directory=persist_directory,
+    embedding_function=embeddings,
+  )
+  return vs.as_retriever(search_kwargs={"k": 4})
+
+
+def format_docs(docs) -> str:
+  parts = []
+  for d in docs:
+    src = d.metadata.get("source", "unknown")
+    parts.append(f"source {src}\n{d.page_content}")
+  return "\n\n".join(parts)
+
+# -------------------------
 # main
 # -------------------------
 
@@ -64,7 +87,7 @@ Rules:
 - Be concise.
 """
 
-def main():
+def run_chat() -> int:
   if not os.getenv("GOOGLE_API_KEY"):
     raise RuntimeError("Missing GOOGLE_API_KEY")
 
@@ -105,6 +128,27 @@ def main():
     else:
       print(response.content)
 
+def main():
+  parser = argparse.ArgumentParser(description="hw7 config agent with simple chroma docs")
+  sub = parser.add_subparsers(dest="cmd", required=True)
+
+  load_md_cmd = sub.add_parser("load-md", help="load a markdown file into the single chroma store")
+  load_md_cmd.add_argument("md_path")
+
+  sub.add_parser("chat", help="interactive tool calling chat loop with docs retrieval")
+
+  args = parser.parse_args()
+
+  if args.cmd == "load-md":
+    Path("rag_data").mkdir(parents=True, exist_ok=True)
+    n = loaders.load_md(persist_directory=persist_directory, md_path=args.md_path)
+    print(f"loaded {n} chunks from {args.md_path}")
+    return 0
+
+  if args.cmd == "chat":
+    return run_chat()
+
+  return 0
 
 if __name__ == "__main__":
   main()
