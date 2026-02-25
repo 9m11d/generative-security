@@ -5,7 +5,6 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
 
-
 # -------------------------
 # tools
 # -------------------------
@@ -24,6 +23,29 @@ def execute_command(command: str) -> str:
     return result.stdout.strip()
   return f"Error (exit {result.returncode}):\n{result.stderr.strip()}"
 
+@tool
+def write_file(path: str, content: str) -> str:
+  """write or overwrite a text file"""
+  p = Path(path)
+  p.parent.mkdir(parents=True, exist_ok=True)
+  p.write_text(content, encoding="utf-8")
+  return f"Wrote {path}"
+
+@tool
+def read_file(path: str) -> str:
+  """read a text file"""
+  return Path(path).read_text(encoding="utf-8")
+
+@tool
+def list_dir(path: str = ".") -> str:
+  """list directory contents"""
+  p = Path(path)
+  lines = []
+  for child in sorted(p.iterdir()):
+    tag = "[DIR]" if child.is_dir() else "[FILE]"
+    lines.append(f"{tag} {child.name}")
+  return "\n".join(lines)
+
 # -------------------------
 # main
 # -------------------------
@@ -36,10 +58,11 @@ Supported apps:
 - systemd-user
 
 Rules:
+- If asked to generate config, create the correct file with write_file.
 - If asked to start/launch, run the correct command with execute_command.
-- Be concise and accurate.
+- You may inspect files using read_file or list_dir.
+- Be concise.
 """
-
 
 def main():
   if not os.getenv("GOOGLE_API_KEY"):
@@ -48,7 +71,7 @@ def main():
   model = os.getenv("GOOGLE_MODEL", "gemini-2.5-flash")
   llm = ChatGoogleGenerativeAI(model=model)
 
-  tools = [execute_command]
+  tools = [execute_command, write_file, read_file, list_dir]
   llm = llm.bind_tools(tools)
 
   messages = [SystemMessage(content=SYSTEM)]
