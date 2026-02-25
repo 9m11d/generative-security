@@ -1,23 +1,476 @@
-# systemd user instance
+# systemd unit files deep reference
 
-The above only addresses default environment variables for user units. However, the systemd user instance itself is also affected by some environment variables. In particular, certain specifiers (see systemd.unit(5) § SPECIFIERS) are affected by XDG variables.
+source: systemd.unit manual  
+ref: :contentReference[oaicite:0]{index=0}  
+ref: :contentReference[oaicite:1]{index=1}  
 
-However, the systemd user instance will only use environment variables that are set when it is started. In particular, it will not try parsing files, see upstream bug #29414 (closed WONTFIX). Therefore, if such environment variables are needed, they should be set in a drop-in configuration file, see #Service example.
+---
 
-systemd does not provide introspection tools to check these values, however, something like the following service can be used to help checking that the specifiers expand as expected:
+## overview
 
-$XDG_CONFIG_HOME/systemd/user/test-specifiers.service
+a unit file is an ini-style configuration file describing a resource managed by systemd  
+units represent services, sockets, devices, mounts, timers, targets, slices, scopes, and more  
 
-```
+common sections:
+
+- [Unit] generic metadata and dependency logic  
+- type-specific section such as [Service], [Socket], [Timer], etc  
+- [Install] enable/disable integration  
+
+unit files are loaded from compiled search paths  
+user units and system units use different load paths  
+
+---
+
+## valid unit names
+
+format:
+
+
+prefix.suffix
+
+
+suffix must be one of:
+
+
+.service
+.socket
+.device
+.mount
+.automount
+.swap
+.target
+.path
+.timer
+.slice
+.scope
+
+
+constraints:
+
+- max length 255 chars
+- prefix may contain ascii letters, digits, ":", "-", "_", ".", "\"
+
+---
+
+## template units and instances
+
+template form:
+
+
+name@.service
+
+
+instance form:
+
+
+name@instance.service
+
+
+within template:
+
+- %i expands to instance name
+- other specifiers available
+
+lookup behavior:
+
+- systemd first searches literal unit name
+- if not found and contains "@", searches template form
+
+---
+
+## aliasing units
+
+aliases are symlinks in unit load paths  
+
+example:
+
+
+default.target -> graphical.target
+
+
+rules:
+
+- alias must have same suffix
+- template instance alias must preserve instance name
+- alias target must be valid unit location
+- may be dangling
+
+aliases may also be defined in:
+
+
+[Install]
+Alias=other-name.service
+
+
+created during:
+
+
+systemctl enable
+
+
+---
+
+## drop-in overrides
+
+per-unit drop-in:
+
+
+foo.service.d/*.conf
+
+
+rules:
+
+- parsed after main unit
+- lexicographic order
+- instance drop-ins applied before template drop-ins
+- dash prefix hierarchy applies
+- lower precedence: /usr/lib
+- then /run
+- highest precedence: /etc
+
+top-level type drop-in:
+
+
+service.d/.conf
+socket.d/.conf
+
+
+applies to all units of that type  
+lower precedence than name-specific overrides  
+
+---
+
+## masking units
+
+methods:
+
+- empty file
+- symlink to /dev/null
+
+result:
+
+- load state = masked
+- cannot start
+
+---
+
+## dependency model
+
+requirement deps:
+
+| directive   | meaning |
+|------------|----------|
+| Wants=     | weak requirement |
+| Requires=  | strong requirement |
+| Requisite= | must already be active |
+| BindsTo=   | strong + stops on unexpected stop |
+| PartOf=    | propagate stop/restart only |
+| Upholds=   | continuously keep unit running |
+| Conflicts= | mutually exclusive |
+
+ordering deps:
+
+
+Before=
+After=
+
+
+ordering independent of requirement  
+
+common pattern:
+
+
+Wants=foo.service
+After=foo.service
+
+
+---
+
+## [Unit] key directives
+
+### Description=
+
+human-readable label  
+capitalized  
+not full sentence  
+
+### Documentation=
+
+uris:
+
+
+http://
+https://
+file:
+info:
+man:
+
+
+multiple entries allowed  
+
+---
+
+## failure and success triggers
+
+
+OnFailure=
+OnSuccess=
+
+
+job mode control:
+
+
+OnFailureJobMode=
+OnSuccessJobMode=
+
+
+---
+
+## propagation directives
+
+
+PropagatesReloadTo=
+ReloadPropagatedFrom=
+PropagatesStopTo=
+StopPropagatedFrom=
+
+
+---
+
+## isolation and cleanup
+
+
+IgnoreOnIsolate=
+StopWhenUnneeded=
+AllowIsolate=
+DefaultDependencies=
+SurviveFinalKillSignal=
+CollectMode=
+
+
+---
+
+## rate limiting
+
+
+StartLimitIntervalSec=
+StartLimitBurst=
+StartLimitAction=
+
+
+rate limiting applies to all start attempts  
+
+---
+
+## failure actions
+
+
+FailureAction=
+SuccessAction=
+FailureActionExitStatus=
+SuccessActionExitStatus=
+
+
+system mode allows reboot, poweroff, halt, etc  
+user mode limited to none, exit, exit-force  
+
+---
+
+## job timeouts
+
+
+JobTimeoutSec=
+JobRunningTimeoutSec=
+JobTimeoutAction=
+JobTimeoutRebootArgument=
+
+
+job timeout != service start timeout  
+
+---
+
+## mount dependency helpers
+
+
+RequiresMountsFor=
+WantsMountsFor=
+
+
+adds Requires=/Wants= and After= for mount units  
+
+---
+
+## conditions
+
+checked at job execution time  
+do not move unit to failed  
+
+logical behavior:
+
+- all normal conditions must pass
+- if any triggering condition exists, at least one must pass
+
+reset by assigning empty string  
+
+examples:
+
+
+ConditionPathExists=
+ConditionArchitecture=
+ConditionVirtualization=
+ConditionUser=
+ConditionKernelVersion=
+ConditionSecurity=
+ConditionCPUs=
+ConditionMemory=
+ConditionOSRelease=
+ConditionKernelModuleLoaded=
+
+
+---
+
+## asserts
+
+same as conditions but fail job loudly  
+
+
+AssertPathExists=
+AssertArchitecture=
+AssertVirtualization=
+...
+
+
+does not transition unit to failed state  
+
+---
+
+## [Install] section
+
+used only by systemctl enable/disable  
+
+### Alias=
+
+creates symlinks  
+
+### WantedBy= RequiredBy= UpheldBy=
+
+creates:
+
+
+target.wants/unit
+target.requires/unit
+target.upholds/unit
+
+
+### Also=
+
+auto enable/disable other units  
+
+### DefaultInstance=
+
+used in template units  
+
+---
+
+## specifiers
+
+usable in many fields  
+
+common:
+
+| spec | meaning |
+|------|---------|
+| %n   | full unit name |
+| %N   | without suffix |
+| %p   | prefix |
+| %i   | instance |
+| %I   | unescaped instance |
+| %H   | hostname |
+| %m   | machine id |
+| %u   | username |
+| %U   | uid |
+| %t   | runtime dir |
+| %S   | state dir |
+| %%   | literal percent |
+
+---
+
+## escaping for unit names
+
+rules:
+
+- "/" -> "-"
+- invalid chars -> "\xNN"
+- "." escaped if first char
+- "/" path rules collapse duplicates
+- "/" root path encoded as "-"
+
+tool:
+
+
+systemd-escape
+systemd-escape --path
+
+
+---
+
+## enabling a service example
+
+
+[Unit]
+Description=Foo
+
 [Service]
-Type=oneshot
-ExecStart=printf '(systemd)=(envvar)\n'
-ExecStart=printf '%%s=%%s\n' %C "${XDG_CACHE_HOME}"
-ExecStart=printf '%%s=%%s\n' %E "${XDG_CONFIG_HOME}"
-ExecStart=printf '%%s=%%s\n' %L "${XDG_STATE_HOME}"/log
-ExecStart=printf '%%s=%%s\n' %S "${XDG_STATE_HOME}"
-ExecStart=printf '%%s=%%s\n' %t "${XDG_RUNTIME_DIR}"
-```
+ExecStart=/usr/bin/foo
+
+[Install]
+WantedBy=multi-user.target
+
+
+enable:
+
+
+systemctl enable foo.service
+
+
+creates:
+
+
+/etc/systemd/system/multi-user.target.wants/foo.service
+
+
+---
+
+## override via drop-in example
+
+
+/etc/systemd/system/httpd.service.d/local.conf
+
+[Unit]
+After=memcached.service
+Requires=memcached.service
+AssertPathExists=
+AssertPathExists=/srv/www
+
+[Service]
+Nice=0
+PrivateTmp=yes
+
+
+reset list directives before re-adding  
+dependencies cannot be removed in drop-in  
+
+---
+
+## best practices
+
+- prefer Wants= over Requires= when possible  
+- combine BindsTo= with After= for strict lifecycle coupling  
+- use drop-ins instead of copying vendor units  
+- avoid excessive dependency graphs  
+- use socket or bus activation when possible  
+- mask units with /dev/null for hard disable 
 
 # Service example
 

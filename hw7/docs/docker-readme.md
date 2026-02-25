@@ -78,16 +78,50 @@ services:
     image: redis
 ```
 
-Contributing
-------------
+# docker compose deep reference
 
-Want to help develop Docker Compose? Check out our
-[contributing documentation](CONTRIBUTING.md).
+source: docker compose v2 documentation  
+scope: compose specification + docker cli plugin behavior  
 
-If you find an issue, please report it on the
-[issue tracker](https://github.com/docker/compose/issues/new/choose).
+---
 
-Legacy
--------------
+## overview
 
-The Python version of Compose is available under the `v1` [branch](https://github.com/docker/compose/tree/v1).
+docker compose is a cli plugin integrated into the docker cli  
+
+modern usage:
+
+
+docker compose ...
+
+
+not:
+
+
+docker-compose
+
+
+compose defines multi-container applications using a single yaml file  
+
+default file name:
+
+
+compose.yaml
+
+
+alternative supported names:
+
+
+docker-compose.yaml
+docker-compose.yml
+compose.yml
+
+
+---
+
+## compose file structure
+
+top-level keys commonly used:
+
+
+image: postgres:${POSTGRES_VERSION}
