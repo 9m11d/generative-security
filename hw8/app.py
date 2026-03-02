@@ -3,6 +3,9 @@ import os
 import sys
 import ast
 
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.messages import HumanMessage
+
 
 def get_gemini_config() -> tuple[str, str]:
   """
@@ -37,6 +40,7 @@ def handle_generate(args: argparse.Namespace) -> None:
   argparse.Namespace: Parsed command-line arguments
   """
   api_key, model = get_gemini_config()
+  llm = ChatGoogleGenerativeAI(model=model)
 
   print(f"[INFO] Docstring generation requested for path: {args.path}")
   print(f"[INFO] Using Gemini model: {model}")
@@ -46,6 +50,8 @@ def handle_generate(args: argparse.Namespace) -> None:
 
   with open(args.path, "r", encoding="utf-8") as f:
     source = f.read()
+
+  lines = source.splitlines()
 
   # generate AST from source
   tree = ast.parse(source)
@@ -67,6 +73,63 @@ def handle_generate(args: argparse.Namespace) -> None:
     )
     print(f"{type(node).__name__}: {name} -> {status}")
 
+  print("\n" + "=" * 60 + "\n")
+
+  # for each node, get LLM to generate a docstring
+  for node in defs:
+    if ast.get_docstring(node) is not None:
+      continue
+
+    name = node.name
+    start = getattr(node, "lineno", None)
+    end = getattr(node, "end_lineno", None)
+
+    if start is None:
+      raise RuntimeError(f"AST node missing lineno for {name}")
+
+    start_i = start - 1
+
+    # end_lineno is inclusive when present
+    if end is None:
+      end_i = min(start_i + 80, len(lines))
+    else:
+      end_i = min(end, len(lines))
+
+    snippet = "\n".join(lines[start_i:end_i])
+
+    prompt = f"""
+Generate a Python docstring for the below definition
+
+RULES:
+- Output only the docstring
+- Do not invent or extrapolate on behavior
+- Use exact parameter names from the signature
+- Include Parameters and Returns in the docstring when applicable
+- Output only the docstring content WITHOUT triple quotes
+
+CODE:
+{snippet}
+"""
+
+    print(f"[GEN] {name}")
+
+    try:
+      response = llm.invoke([HumanMessage(content=prompt)])
+    except Exception as exc:
+      print(f"[ERROR] LLM request failed for {name}: {exc}")
+      print("\n" + "-" * 60 + "\n")
+      continue
+
+    doc = (response.content or "").strip()
+    if not doc:
+      print(f"[ERROR] Empty response for {name}")
+      print("\n" + "-" * 60 + "\n")
+      continue
+
+    print('"""')
+    print(doc)
+    print('"""')
+    print("\n" + "-" * 60 + "\n")
 
 def handle_check(args: argparse.Namespace) -> None:
   """
@@ -119,9 +182,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-  """
-  Main: parses args and calls correct handler based on subcommand.
-  """
   parser = build_parser()
   args = parser.parse_args()
 
