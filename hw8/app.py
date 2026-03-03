@@ -3,9 +3,11 @@ import os
 import sys
 import ast
 
+import warnings
+warnings.filterwarnings("ignore", category=UserWarning)
+
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import HumanMessage
-
 
 def get_gemini_config() -> tuple[str, str]:
   """
@@ -20,15 +22,61 @@ def get_gemini_config() -> tuple[str, str]:
   RuntimeError
       If the required API key is not set.
   """
-  api_key = os.getenv("GOOGLE_API_KEY")
-  if not api_key:
-    raise RuntimeError(
-      "GOOGLE_API_KEY environment variable not set. "
-      "Export your Gemini API key before running this application."
-    )
-
   model = os.getenv("GOOGLE_MODEL", "gemini-2.5-flash")
-  return api_key, model
+  return model
+
+def load_source(path: str) -> str:
+  """
+  Load file contents
+
+  Parameters
+  ----------
+  path: str
+
+  Returns
+  -------
+  str
+  """
+  if not os.path.isfile(path):
+    raise RuntimeError(f"Path is not a file: {path}")
+
+  with open(path, "r", encoding="utf-8") as f:
+    return f.read()
+
+
+def parse_top_level_defs(source: str) -> list[ast.AST]:
+  """
+  Parse AST and return all top-level defs (functions, classes, etc)
+
+  Parameters
+  ----------
+  source: str
+
+  Returns
+  -------
+  list[ast.AST]
+  """
+  tree = ast.parse(source)
+  return [
+    node
+    for node in tree.body
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+  ]
+
+
+def get_missing_defs(defs: list[ast.AST]) -> list[ast.AST]:
+  """
+  Return all nodes with missing docstrings
+
+  Parameters
+  ----------
+  defs: list[ast.AST]
+
+  Returns
+  -------
+  list[ast.AST]
+  """
+  return [node for node in defs if ast.get_docstring(node) is None]
 
 def handle_generate(args: argparse.Namespace) -> None:
   """
@@ -38,51 +86,36 @@ def handle_generate(args: argparse.Namespace) -> None:
   ----------
   argparse.Namespace: Parsed command-line arguments
   """
-  api_key, model = get_gemini_config()
+  model = get_gemini_config()
   llm = ChatGoogleGenerativeAI(model=model)
 
   print(f"[INFO] Docstring generation requested for path: {args.path}")
-  print(f"[INFO] Using Gemini model: {model}")
+  print(f"[INFO] Using Gemini model {model} to generate docstrings")
   print(f"[INFO] Write mode: {bool(args.write)}")
 
   if not os.path.isfile(args.path):
     raise RuntimeError(f"Path is not a file: {args.path}")
 
-  with open(args.path, "r", encoding="utf-8") as f:
-    source = f.read()
+  source = load_source(args.path)
 
   # lines_noeol for snippet extraction
   # lines (retains newlines) for writeback
   lines_noeol = source.splitlines()
   lines = source.splitlines(keepends=True)
 
-  tree = ast.parse(source)
+  #tree = ast.parse(source)
 
-  defs = [
-    node
-    for node in tree.body
-    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-  ]
+  defs = parse_top_level_defs(source)
 
-  print(f"[INFO] Found {len(defs)} top-level definitions\n")
+  print(f"[INFO] Found {len(defs)} top-level definitions")
 
-  for node in defs:
-    name = node.name
-    status = (
-      "HAS_DOCSTRING"
-      if ast.get_docstring(node) is not None
-      else "MISSING_DOCSTRING"
-    )
-    print(f"{type(node).__name__}: {name} -> {status}")
-
-  print("\n" + "=" * 60 + "\n")
+  if not args.write:
+    print("\n" + "=" * 60 + "\n")
 
   insertions: list[tuple[int, list[str], str]] = []
+  missing = get_missing_defs(defs)
 
-  for node in defs:
-    if ast.get_docstring(node) is not None:
-      continue
-
+  for node in missing:
     name = node.name
     start = getattr(node, "lineno", None)
     end = getattr(node, "end_lineno", None)
@@ -114,7 +147,10 @@ CODE:
 {snippet}
 """
 
-    print(f"[NODE] {name}")
+    if not args.write:
+      print(f"[{type(node).__name__}:  {name}]")
+    else:
+      print(f"[INFO] Generating docstring for {name}")
 
     try:
       response = llm.invoke([HumanMessage(content=prompt)])
@@ -124,9 +160,22 @@ CODE:
       continue
 
     doc = (response.content or "").strip()
+
     # no response, send error
     if not doc:
       print(f"[ERROR] Empty response for {name}")
+      print("\n" + "-" * 60 + "\n")
+      continue
+
+    # in case LLM ignores RULE not to include """
+    if doc.startswith('"""') and doc.endswith('"""'):
+      doc = doc[3:-3].strip()
+    if doc.startswith("'''") and doc.endswith("'''"):
+      doc = doc[3:-3].strip()
+
+    # no body, send error
+    if not hasattr(node, "body") or not node.body:
+      print(f"[ERROR] Cannot insert docstring for {name}: empty body")
       print("\n" + "-" * 60 + "\n")
       continue
 
@@ -135,12 +184,6 @@ CODE:
       print('"""')
       print(doc)
       print('"""')
-      print("\n" + "-" * 60 + "\n")
-      continue
-
-    # no body, send error
-    if not hasattr(node, "body") or not node.body:
-      print(f"[ERROR] Cannot insert docstring for {name}: empty body")
       print("\n" + "-" * 60 + "\n")
       continue
 
@@ -180,13 +223,12 @@ CODE:
   # insert docstring lines and write updated file
   for insert_idx, doc_lines, name in insertions:
     lines[insert_idx:insert_idx] = doc_lines
-    print(f"[WRITE] Inserted docstring for {name}")
   updated = "".join(lines)
 
   with open(args.path, "w", encoding="utf-8") as f:
     f.write(updated)
 
-  print(f"\n[INFO] Updated file written: {args.path}")
+  print(f"[WRITE] Updated file: {args.path}")
 
 
 def handle_check(args: argparse.Namespace) -> None:
@@ -198,6 +240,19 @@ def handle_check(args: argparse.Namespace) -> None:
   argparse.Namespace: Parsed command-line arguments
   """
   print(f"[INFO] Docstring check requested for path: {args.path}")
+
+  source = load_source(args.path)
+  defs = parse_top_level_defs(source)
+  missing = get_missing_defs(defs)
+
+  print(f"[INFO] Found {len(defs)} top-level definitions")
+  print(f"[INFO] Missing docstrings: {len(missing)}\n")
+
+  for node in missing:
+    print(f"{type(node).__name__}: {node.name}")
+
+  if missing:
+    sys.exit(1)
 
 def build_parser() -> argparse.ArgumentParser:
   """
