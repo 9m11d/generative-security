@@ -30,7 +30,6 @@ def get_gemini_config() -> tuple[str, str]:
   model = os.getenv("GOOGLE_MODEL", "gemini-2.5-flash")
   return api_key, model
 
-
 def handle_generate(args: argparse.Namespace) -> None:
   """
   Handles the 'generate' subcommand
@@ -44,6 +43,7 @@ def handle_generate(args: argparse.Namespace) -> None:
 
   print(f"[INFO] Docstring generation requested for path: {args.path}")
   print(f"[INFO] Using Gemini model: {model}")
+  print(f"[INFO] Write mode: {bool(args.write)}")
 
   if not os.path.isfile(args.path):
     raise RuntimeError(f"Path is not a file: {args.path}")
@@ -51,9 +51,11 @@ def handle_generate(args: argparse.Namespace) -> None:
   with open(args.path, "r", encoding="utf-8") as f:
     source = f.read()
 
-  lines = source.splitlines()
+  # lines_noeol for snippet extraction
+  # lines (retains newlines) for writeback
+  lines_noeol = source.splitlines()
+  lines = source.splitlines(keepends=True)
 
-  # generate AST from source
   tree = ast.parse(source)
 
   defs = [
@@ -75,7 +77,8 @@ def handle_generate(args: argparse.Namespace) -> None:
 
   print("\n" + "=" * 60 + "\n")
 
-  # for each node, get LLM to generate a docstring
+  insertions: list[tuple[int, list[str], str]] = []
+
   for node in defs:
     if ast.get_docstring(node) is not None:
       continue
@@ -91,11 +94,11 @@ def handle_generate(args: argparse.Namespace) -> None:
 
     # end_lineno is inclusive when present
     if end is None:
-      end_i = min(start_i + 80, len(lines))
+      end_i = min(start_i + 80, len(lines_noeol))
     else:
-      end_i = min(end, len(lines))
+      end_i = min(end, len(lines_noeol))
 
-    snippet = "\n".join(lines[start_i:end_i])
+    snippet = "\n".join(lines_noeol[start_i:end_i])
 
     prompt = f"""
 Generate a Python docstring for the below definition
@@ -111,7 +114,7 @@ CODE:
 {snippet}
 """
 
-    print(f"[GEN] {name}")
+    print(f"[NODE] {name}")
 
     try:
       response = llm.invoke([HumanMessage(content=prompt)])
@@ -121,15 +124,70 @@ CODE:
       continue
 
     doc = (response.content or "").strip()
+    # no response, send error
     if not doc:
       print(f"[ERROR] Empty response for {name}")
       print("\n" + "-" * 60 + "\n")
       continue
 
-    print('"""')
-    print(doc)
-    print('"""')
-    print("\n" + "-" * 60 + "\n")
+    # not in write mode, just print docstrings
+    if not args.write:
+      print('"""')
+      print(doc)
+      print('"""')
+      print("\n" + "-" * 60 + "\n")
+      continue
+
+    # no body, send error
+    if not hasattr(node, "body") or not node.body:
+      print(f"[ERROR] Cannot insert docstring for {name}: empty body")
+      print("\n" + "-" * 60 + "\n")
+      continue
+
+    # identify start of code block
+    first_code_statement = node.body[0]
+    insert_at = getattr(first_code_statement, "lineno", None)
+    if insert_at is None:
+      print(f"[ERROR] Cannot insert docstring for {name}: missing body lineno")
+      print("\n" + "-" * 60 + "\n")
+      continue
+    insert_idx = insert_at - 1
+
+    # identify indent level
+    indent_cols = getattr(first_code_statement, "col_offset", 0)
+    indent = " " * indent_cols
+
+    # build docstring lines
+    doc_lines: list[str] = []
+    doc_lines.append(f'{indent}"""\n')
+    for line in doc.splitlines():
+      doc_lines.append(f"{indent}{line.rstrip()}\n")
+    doc_lines.append(f'{indent}"""\n')
+
+    # store to be inserted
+    insertions.append((insert_idx, doc_lines, name))
+    #print("\n" + "-" * 60 + "\n")
+
+  if not args.write:
+    return
+
+  if not insertions:
+    print("[INFO] No docstrings to write")
+    return
+
+  insertions.sort(key=lambda t: t[0], reverse=True)
+
+  # insert docstring lines and write updated file
+  for insert_idx, doc_lines, name in insertions:
+    lines[insert_idx:insert_idx] = doc_lines
+    print(f"[WRITE] Inserted docstring for {name}")
+  updated = "".join(lines)
+
+  with open(args.path, "w", encoding="utf-8") as f:
+    f.write(updated)
+
+  print(f"\n[INFO] Updated file written: {args.path}")
+
 
 def handle_check(args: argparse.Namespace) -> None:
   """
@@ -140,7 +198,6 @@ def handle_check(args: argparse.Namespace) -> None:
   argparse.Namespace: Parsed command-line arguments
   """
   print(f"[INFO] Docstring check requested for path: {args.path}")
-
 
 def build_parser() -> argparse.ArgumentParser:
   """
@@ -164,6 +221,11 @@ def build_parser() -> argparse.ArgumentParser:
     "--path",
     required=True,
     help="Path to a Python file or directory."
+  )
+  generate_parser.add_argument(
+    "--write",
+    action="store_true",
+    help="Write generated docstrings into the file in place."
   )
   generate_parser.set_defaults(func=handle_generate)
 
