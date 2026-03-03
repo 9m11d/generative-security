@@ -89,8 +89,14 @@ def handle_generate(args: argparse.Namespace) -> None:
   model = get_gemini_config()
   llm = ChatGoogleGenerativeAI(model=model)
 
+  valid_formats = {"google", "sphinx", "numpy", "epytext"}
+  fmt = (args.format or "sphinx").strip().lower()
+  if fmt not in valid_formats:
+    raise RuntimeError(f"Invalid --format: {args.format}")
+
   print(f"[INFO] Docstring generation requested for path: {args.path}")
   print(f"[INFO] Using Gemini model {model} to generate docstrings")
+  print(f"[INFO] Docstring format: {fmt}")
   print(f"[INFO] Write mode: {bool(args.write)}")
 
   if not os.path.isfile(args.path):
@@ -134,7 +140,7 @@ def handle_generate(args: argparse.Namespace) -> None:
     snippet = "\n".join(lines_noeol[start_i:end_i])
 
     prompt = f"""
-Generate a Python docstring for the below definition
+Generate a {fmt} styled Python docstring for the below definition
 
 RULES:
 - Output only the docstring
@@ -281,6 +287,11 @@ def build_parser() -> argparse.ArgumentParser:
     "--write",
     action="store_true",
     help="Write generated docstrings into the file in place."
+  )
+  generate_parser.add_argument(
+    "--format",
+    default="sphinx",
+    help="Docstring format: google, sphinx, numpy, epytext"
   )
   generate_parser.set_defaults(func=handle_generate)
 
