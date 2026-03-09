@@ -1,0 +1,12 @@
+mcp:
+  servers:
+
+    fetch:
+      transport: "stdio"
+      command: "python"
+      args: ["-m", "mcp_server_fetch"]
+
+    portswiggerutils:
+      transport: "stdio"
+      command: "python"
+      args: ["mcp-server.py", "stdio"]
