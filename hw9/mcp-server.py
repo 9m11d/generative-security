@@ -1,7 +1,9 @@
 import sys
 import asyncio
 import requests
+import re
 
+from urllib.parse import urlparse, parse_qs
 from typing import Any
 from bs4 import BeautifulSoup
 from fastmcp import FastMCP
@@ -88,12 +90,11 @@ async def extract_lab_context(url: str) -> dict[str, Any]:
     }
 
   Notes:
-    - fetches the page directly with requests
-    - title is the labs title
-    - difficulty is the portswigger difficulty rating: such as APPRENTICE, PRACTITIONER, EXPERT
-    - description is the portswigger description of the lab
-    - goal is the exploit goal
-    - solution_text from the solution block hint (NOTE: portswigger solutions assume burp suite, but our solutions will use python + requests + BeautifulSoup (if needed)
+    - title: the labs title
+    - difficulty: the portswigger difficulty rating: such as APPRENTICE, PRACTITIONER, EXPERT
+    - description: the portswigger description of the lab
+    - goal: the exploit goal
+    - solution_text: from the solution block hint (NOTE: portswigger solutions assume burp suite, but our solutions will use python + requests + BeautifulSoup (if needed)
   """
   title = ""
   difficulty = ""
@@ -196,6 +197,76 @@ async def extract_lab_context(url: str) -> dict[str, Any]:
     "error": "",
   }
 
+@mcp.tool()
+async def parse_instance_endpoints(url: str) -> dict[str, Any]:
+  """
+  This tool fetches a running PortSwigger lab instance page and extracts useful endpoints for possible exploit with query parameters
+
+  Args:
+    url (str): base url of the running lab instance (e.g. example: https://<random>.web-security-academy.net/)
+
+  Returns:
+    dict: {
+      "instance_url": str,
+      "endpoints": list[str],
+      "query_params": list[str],
+      "status_code": int,
+      "error": str
+    }
+
+  notes:
+    - instance_url: the lab instance base url that was analyzed
+    - endpoints: any discovered page resources containing query strings that may expose attack surfaces
+    - query_params: unique parameter names observed across the discovered endpoints
+    - status_code: http response status returned when fetching the instance page
+    - error: error message if fetching or parsing fails, otherwise it is an empty string
+  """
+
+  endpoints = set()
+  params = set()
+  status_code = 0
+
+  try:
+    response = requests.get(url, timeout=20)
+    status_code = response.status_code
+    response.raise_for_status()
+  except requests.RequestException as exc:
+    return {
+      "instance_url": url,
+      "endpoints": [],
+      "query_params": [],
+      "status_code": status_code,
+      "error": str(exc),
+    }
+
+  soup = BeautifulSoup(response.text or "", "html.parser")
+
+  # extract href links
+  for a in soup.find_all("a", href=True):
+    href = a["href"]
+    if "?" in href:
+      endpoints.add(href)
+
+  # extract image sources
+  for img in soup.find_all("img", src=True):
+    src = img["src"]
+    if "?" in src:
+      endpoints.add(src)
+
+  # parse query parameters
+  for ep in endpoints:
+    parsed = urlparse(ep)
+    qs = parse_qs(parsed.query)
+    for key in qs.keys():
+      params.add(key)
+
+  return {
+    "instance_url": url,
+    "endpoints": sorted(endpoints),
+    "query_params": sorted(params),
+    "status_code": status_code,
+    "error": "",
+  }
 
 #if __name__ == "__main__":
   #mode = sys.argv[1] if len(sys.argv) > 1 else "stdio"
@@ -205,11 +276,18 @@ async def extract_lab_context(url: str) -> dict[str, Any]:
   #else:
     #mcp.run(transport="http", host="0.0.0.0", port=8080)
 if __name__ == "__main__":
-  test_url = "https://portswigger.net/web-security/file-path-traversal/lab-simple"
+  test_academy_url = "https://portswigger.net/web-security/file-path-traversal/lab-simple"
+  test_instance_url = "https://0a6b00a803a4edc882c71f1500a100e7.web-security-academy.net/"
 
-  async def _test():
-    result = await extract_lab_context(test_url)
+  async def _test_context():
+    result = await extract_lab_context(test_academy_url)
     from pprint import pprint
     pprint(result)
 
-  asyncio.run(_test())
+  async def _test_instance():
+    result = await parse_instance_endpoints(test_instance_url)
+    from pprint import pprint
+    pprint(result)
+
+  asyncio.run(_test_context())
+  asyncio.run(_test_instance())
