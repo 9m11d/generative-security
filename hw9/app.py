@@ -2,6 +2,7 @@ import asyncio
 import argparse
 import os
 
+
 from fast_agent.core.fastagent import FastAgent
 
 
@@ -46,8 +47,6 @@ def parse_args() -> argparse.Namespace:
   )
 
   return parser.parse_args()
-
-
 
 
 fast = FastAgent("PortSwigger Lab Agent")

@@ -2,6 +2,8 @@ import sys
 import asyncio
 import requests
 import re
+import subprocess
+import tempfile
 
 from urllib.parse import urlparse, parse_qs
 from typing import Any
@@ -268,26 +270,76 @@ async def parse_instance_endpoints(url: str) -> dict[str, Any]:
     "error": "",
   }
 
-#if __name__ == "__main__":
-  #mode = sys.argv[1] if len(sys.argv) > 1 else "stdio"
-#
-  #if mode == "stdio":
-    #mcp.run(transport="stdio")
-  #else:
-    #mcp.run(transport="http", host="0.0.0.0", port=8080)
+@mcp.tool()
+async def run_python_script(script: str) -> dict[str, Any]:
+  """
+  this tool executes the provided python script and return its output
+
+  Args:
+    script (str): a complete python source code script to execute
+
+  Returns:
+    dict: {
+      "stdout": str,
+      "stderr": str,
+      "exit_code": int,
+      "timed_out": bool
+    }
+
+  notes:
+    - stdout: standard output produced by the script
+    - stderr: error output produced by the script
+    - exit_code: process exit code returned by the python interpreter
+    - timed_out: true if execution exceeded the allowed runtime limit
+  """
+  try:
+    # create a temporary file and write script string to it
+    with tempfile.NamedTemporaryFile(
+      mode="w",
+      suffix=".py",
+      delete=True
+    ) as tmp:
+      tmp.write(script)
+      tmp.flush()
+
+      # attempt to execute the script
+      try:
+        proc = subprocess.run(
+          ["python", tmp.name],
+          capture_output=True,
+          text=True,
+          timeout=20
+        )
+
+        return {
+          "stdout": proc.stdout,
+          "stderr": proc.stderr,
+          "exit_code": proc.returncode,
+          "timed_out": False,
+        }
+
+      # if script times out, return appropriately
+      except subprocess.TimeoutExpired as exc:
+        return {
+          "stdout": exc.stdout or "",
+          "stderr": exc.stderr or "",
+          "exit_code": -1,
+          "timed_out": True,
+        }
+
+  # generic failure, return appropriately
+  except Exception as exc:
+    return {
+      "stdout": "",
+      "stderr": str(exc),
+      "exit_code": -1,
+      "timed_out": False,
+    }
+
 if __name__ == "__main__":
-  test_academy_url = "https://portswigger.net/web-security/file-path-traversal/lab-simple"
-  test_instance_url = "https://0a6b00a803a4edc882c71f1500a100e7.web-security-academy.net/"
+  mode = sys.argv[1] if len(sys.argv) > 1 else "stdio"
 
-  async def _test_context():
-    result = await extract_lab_context(test_academy_url)
-    from pprint import pprint
-    pprint(result)
-
-  async def _test_instance():
-    result = await parse_instance_endpoints(test_instance_url)
-    from pprint import pprint
-    pprint(result)
-
-  asyncio.run(_test_context())
-  asyncio.run(_test_instance())
+  if mode == "stdio":
+    mcp.run(transport="stdio")
+  else:
+    mcp.run(transport="http", host="0.0.0.0", port=8080)
