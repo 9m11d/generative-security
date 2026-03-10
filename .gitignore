@@ -12,3 +12,4 @@ rag_data/
 .fast-agent/
 .aider*
 tmp/
+fastagent.secrets.yaml
