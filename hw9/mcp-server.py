@@ -1,7 +1,5 @@
 import sys
-import asyncio
 import requests
-import re
 import subprocess
 import tempfile
 
