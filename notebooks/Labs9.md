@@ -193,3 +193,15 @@ which still executes the attacker-controlled string through a shell. In sort, th
 ![](../assets/screenshots/labs9/9-2/11-2.png)
 
 ![](../assets/screenshots/labs9/9-2/11-3.png)
+
+Note: For this endpoint no matter how much I tried to tell the LLM we had permission it would not perform the command.
+![](../assets/screenshots/labs9/9-2/11-4.png)
+
+![](../assets/screenshots/labs9/9-2/11-5.png)
+
+### 13. commix
+
+![](../assets/screenshots/labs9/9-2/13-1.png)
+
+![](../assets/screenshots/labs9/9-2/13-2.png)
+
