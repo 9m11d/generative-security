@@ -127,3 +127,69 @@ Furthermore, it was able to fix the program using a more secure DOM manipulation
   }
 </script>
 ```
+
+## 09.2: Vulnerability Tools
+
+### 3. Automated password attacks
+
+![](../assets/screenshots/labs9/9-2/4-1.png)
+
+![](../assets/screenshots/labs9/9-2/4-2.png)
+
+![](../assets/screenshots/labs9/9-2/4-3.png)
+
+I would consider the patch to be AI slop as it is not a meaningful security fix. It removes shell=True, but replaces it with:
+```
+["sh", "-c", command]
+```
+
+which still executes the attacker-controlled string through a shell. In sort, the command-injection remains while only changing the shape enough to appease Bandit.
+
+### 7. OSV
+
+| Vulnerable Package | Version   |
+|--------------|-----------|
+| certifi      | 2026.2.25 |
+| chardet      | 3.0.4     |
+| click        | 8.3.1     |
+| Flask        | 2.0.1     |
+| idna         | 2.7       |
+| itsdangerous | 2.2.0     |
+| Jinja2       | 3.1.6     |
+| MarkupSafe   | 3.0.3     |
+| packaging    | 26.0      |
+| pip          | 26.0.1    |
+| pipdeptree   | 2.31.0    |
+| requests     | 2.19.1    |
+| urllib3      | 1.23      |
+| Werkzeug     | 3.1.6     |
+
+### 9. nmap
+
+- **The services that are running on them**
+
+![](../assets/screenshots/labs9/9-2/9-1.png)
+
+- **The version of the operating system they are running**
+
+![](../assets/screenshots/labs9/9-2/9-2.png)
+
+- **The web server software that is running on them**
+
+![](../assets/screenshots/labs9/9-2/9-3.png)
+
+- **Use nmap's http-enum to find directories at WFP1_Internal**
+
+![](../assets/screenshots/labs9/9-2/9-4.png)
+
+- **Use nmap's http-brute script on the path /authentication/example1 for the web server at WFP2_Internal**
+
+![](../assets/screenshots/labs9/9-2/9-5.png)
+
+### 11. sqlmap
+
+![](../assets/screenshots/labs9/9-2/11-1.png)
+
+![](../assets/screenshots/labs9/9-2/11-2.png)
+
+![](../assets/screenshots/labs9/9-2/11-3.png)
