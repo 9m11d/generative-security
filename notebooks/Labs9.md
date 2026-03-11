@@ -224,3 +224,5 @@ sessions and Meterpreter post-exploitation commands
 ![](../assets/screenshots/labs9/9-2/15-2.png)
 
 ![](../assets/screenshots/labs9/9-2/15-3.png)
+
+Again, as you can see, no matter the number of attempts I could not get `gemini` to perform the required actions. And I don't have any of the paid API keys for OPENAI of ANTHROPIC.
