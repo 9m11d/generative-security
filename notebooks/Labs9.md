@@ -219,5 +219,8 @@ show payloads
 
 sessions and Meterpreter post-exploitation commands
 
+![](../assets/screenshots/labs9/9-2/15-1.png)
 
+![](../assets/screenshots/labs9/9-2/15-2.png)
 
+![](../assets/screenshots/labs9/9-2/15-3.png)
