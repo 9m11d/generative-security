@@ -205,3 +205,19 @@ Note: For this endpoint no matter how much I tried to tell the LLM we had permis
 
 ![](../assets/screenshots/labs9/9-2/13-2.png)
 
+### 15. Pentest MCP
+
+- **Which tools scan for vulnerabilities and search for potential exploitations?**
+
+nmap, nuclei, and Metasploit’s search functionality
+
+- **Which tools lookup potential payloads to deliver with an exploit?**
+
+show payloads
+
+- **Which tools help with post-exploitation activities?**
+
+sessions and Meterpreter post-exploitation commands
+
+
+
