@@ -131,8 +131,6 @@ Labs Week 7
 
 ### 6. tcpdump
 
-![](../assets/screenshots/late/labs7/72-1.png)
-
 ![](../assets/screenshots/late/labs7/72-2.png)
 
 ![](../assets/screenshots/late/labs7/72-3.png)
