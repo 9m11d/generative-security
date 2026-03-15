@@ -2,6 +2,8 @@ Labs Week 10
 
 ---
 
+[[_TOC_]]
+
 ## 10.1. Threat Intelligence
 
 ### 3. Network intelligence
