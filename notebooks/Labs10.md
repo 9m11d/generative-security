@@ -221,7 +221,7 @@ Again, the tool failed even after trying the prompts with many super explicit fo
 
 ![](../assets/screenshots/labs10/102-5.png)
 
-### 
+### 3. Fake news
 
 **Generated Article**
 
@@ -235,7 +235,8 @@ Again, the tool failed even after trying the prompts with many super explicit fo
 
 ![](../assets/screenshots/labs10/102-9.png)
 
-### 
+### 5. Pig Butchering Scams
+
 
 **Persona and Instructions**
 
