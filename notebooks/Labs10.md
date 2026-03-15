@@ -168,7 +168,7 @@ Note: After many attempts, the intelligence MCP tool was limited in its ability 
 
 ![](../assets/screenshots/labs10/101-6.png)
 
-### 
+### 9. E-mail intelligence
 
 **Info from OOPSpamFilter API:**
 
