@@ -5,6 +5,7 @@ import sys
 import json
 import asyncio
 import requests
+import subprocess
 
 from dataclasses import dataclass
 from typing import Any, Optional, List
@@ -493,6 +494,142 @@ async def check_ip_reputation(ip: str) -> dict[str, Any]:
       "error": str(exc),
     }
 
+#@mcp.tool()
+async def ban_ips(ips: list[str]) -> dict[str, Any]:
+  """
+  This tool blocks a list of IPv4 addresses using iptables by adding DROP rules
+  to a dedicated AUTHLOG_BAN chain and ensuring that chain is referenced from INPUT.
+
+  Args:
+    ips (list[str]): list of IPv4 addresses to block
+
+  Returns (JSON):
+    dict: {
+      "success": bool,
+      "results": [
+        {
+          "ip": str,
+          "status": str
+        }
+      ],
+      "error": str
+    }
+
+  Notes:
+  - idempotent: will not duplicate existing rules
+  - only supports IPv4 (iptables, not ip6tables)
+  """
+  results = []
+
+  try:
+    # ensure the AUTHLOG_BAN chain exists
+    subprocess.run(
+      ["iptables", "-N", "AUTHLOG_BAN"],
+      stderr=subprocess.DEVNULL,
+    )
+
+    # ensure INPUT connects to the AUTHLOG_BAN chain
+    check_jump = subprocess.run(
+      ["iptables", "-C", "INPUT", "-j", "AUTHLOG_BAN"],
+      stderr=subprocess.DEVNULL,
+    )
+    if check_jump.returncode != 0:
+      subprocess.run(
+        ["iptables", "-I", "INPUT", "1", "-j", "AUTHLOG_BAN"],
+        check=True,
+      )
+
+    for ip in ips:
+      # add rule idempotently
+      check_rule = subprocess.run(
+        ["iptables", "-C", "AUTHLOG_BAN", "-s", ip, "-j", "DROP"],
+        stderr=subprocess.DEVNULL,
+      )
+      if check_rule.returncode != 0:
+        subprocess.run(
+          ["iptables", "-A", "AUTHLOG_BAN", "-s", ip, "-j", "DROP"],
+          check=True,
+        )
+        results.append({"ip": ip, "status": "banned"})
+      else:
+        results.append({"ip": ip, "status": "already_banned"})
+
+    return {
+      "success": True,
+      "results": results,
+      "error": "",
+    }
+
+  # if a subproc fails, return correctly
+  except Exception as exc:
+    return {
+      "success": False,
+      "results": results,
+      "error": str(exc),
+    }
+
+#@mcp.tool()
+async def unban_ips(ips: list[str]) -> dict[str, Any]:
+  """
+  This tool removes previously added iptables DROP rules for a given list of IPv4
+  addresses from the AUTHLOG_BAN chain.
+
+  Args:
+    ips (list[str]): list of IPv4 addresses to unblock
+
+  Returns (JSON):
+    dict: {
+      "success": bool,
+      "results": [
+        {
+          "ip": str,
+          "status": str
+        }
+      ],
+      "error": str
+    }
+
+  Notes:
+  - only affects rules in the AUTHLOG_BAN chain
+  - idempotent: attempting to remove a non-existent rule will not raise
+    a fatal error and will be reported
+  - only supports IPv4 (iptables, not ip6tables)
+  """
+  results = []
+
+  try:
+    for ip in ips:
+      try:
+        # drop rule for ip
+        subprocess.run(
+          ["iptables", "-D", "AUTHLOG_BAN", "-s", ip, "-j", "DROP"],
+          check=True,
+        )
+        results.append({
+          "ip": ip,
+          "status": "unbanned"
+        })
+      # if iptables command fails, return correctly
+      except subprocess.CalledProcessError:
+        results.append({
+          "ip": ip,
+          "status": "not_found"
+        })
+
+    return {
+      "success": True,
+      "results": results,
+      "error": "",
+    }
+
+  # if subproc fails, return correctly
+  except Exception as exc:
+    return {
+      "success": False,
+      "results": results,
+      "error": str(exc),
+    }
+
 def main() -> None:
   file_path = sys.argv[2] if len(sys.argv) > 2 else "logs/auth_2026-01-04.log"
   result = asyncio.run(analyze_auth_log(file_path))
@@ -501,6 +638,19 @@ def main() -> None:
   print(json.dumps(result, indent=2))
   print('\n=============== check_ip_reputation tool output ================ ' )
   print(json.dumps(rep, indent=2))
+
+  test_ips = ["192.0.2.123"]
+  print("\n================== ban_ips tool output ==================")
+  ban_result = asyncio.run(ban_ips(test_ips))
+  print(json.dumps(ban_result, indent=2))
+  print("\n================== iptables AUTHLOG_BAN chain after ban ==================")
+  subprocess.run(["iptables", "-L", "AUTHLOG_BAN", "-n", "--line-numbers"], check=False)
+  print("\n================== unban_ips tool output ==================")
+  unban_result = asyncio.run(unban_ips(test_ips))
+  print(json.dumps(unban_result, indent=2))
+
+  print("\n================== iptables AUTHLOG_BAN chain after unban ==================")
+  subprocess.run(["iptables", "-L", "AUTHLOG_BAN", "-n", "--line-numbers"], check=False)
 
 if __name__ == "__main__":
   mode = sys.argv[1] if len(sys.argv) > 1 else "test"
