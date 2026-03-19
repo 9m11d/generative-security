@@ -1,0 +1,40 @@
+Jan 23 08:58:01 server01 systemd-logind[800]: New session 100 of user alice.
+Jan 23 08:59:12 server01 systemd-logind[800]: New session 101 of user alice.
+Jan 23 09:00:01 server01 CRON[810]: pam_unix(cron:session): session opened for user root(uid=0)
+Jan 23 09:00:02 server01 CRON[810]: pam_unix(cron:session): session closed for user root
+
+Jan 23 09:02:45 server01 sudo:   alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/apt update
+Jan 23 09:02:45 server01 sudo: pam_unix(sudo:session): session opened for user root(uid=0)
+Jan 23 09:02:46 server01 sudo: pam_unix(sudo:session): session closed for user root
+
+Jan 23 09:12:01 server01 sshd[1001]: Accepted password for alice from 192.0.2.10 port 54321 ssh2
+Jan 23 09:12:02 server01 sshd[1001]: pam_unix(sshd:session): session opened for user alice(uid=1000)
+Jan 23 09:15:42 server01 sshd[1002]: Failed password for alice from 192.0.2.10 port 54322 ssh2
+Jan 23 09:16:10 server01 sshd[1003]: Accepted password for alice from 192.0.2.10 port 54323 ssh2
+Jan 23 09:16:11 server01 sshd[1003]: pam_unix(sshd:session): session opened for user alice(uid=1000)
+
+Jan 23 09:30:01 server01 CRON[900]: pam_unix(cron:session): session opened for user root(uid=0)
+Jan 23 09:30:01 server01 CRON[900]: pam_unix(cron:session): session closed for user root
+
+Jan 23 10:01:00 server01 systemd-logind[800]: Removed session 101.
+Jan 23 10:05:33 server01 sshd[1004]: Accepted password for bob from 198.51.100.20 port 60123 ssh2
+Jan 23 10:05:34 server01 sshd[1004]: pam_unix(sshd:session): session opened for user bob(uid=1001)
+Jan 23 10:07:11 server01 sshd[1005]: Failed password for bob from 198.51.100.20 port 60124 ssh2
+Jan 23 10:07:45 server01 sshd[1006]: Accepted password for bob from 198.51.100.20 port 60125 ssh2
+
+Jan 23 10:15:10 server01 sudo:   bob : TTY=pts/1 ; PWD=/home/bob ; USER=root ; COMMAND=/usr/bin/journalctl -xe
+Jan 23 10:15:10 server01 sudo: pam_unix(sudo:session): session opened for user root(uid=0)
+Jan 23 10:15:11 server01 sudo: pam_unix(sudo:session): session closed for user root
+
+Jan 23 10:45:33 server01 sshd[1009]: Accepted password for alice from 192.0.2.10 port 54330 ssh2
+Jan 23 10:45:34 server01 sshd[1009]: pam_unix(sshd:session): session opened for user alice(uid=1000)
+
+Jan 23 11:00:00 server01 CRON[950]: pam_unix(cron:session): session opened for user root(uid=0)
+Jan 23 11:00:00 server01 CRON[950]: pam_unix(cron:session): session closed for user root
+
+Jan 23 11:22:18 server01 sshd[1010]: Accepted password for charlie from 203.0.113.5 port 40211 ssh2
+Jan 23 11:22:19 server01 sshd[1010]: pam_unix(sshd:session): session opened for user charlie(uid=1002)
+Jan 23 11:25:01 server01 sshd[1011]: Accepted password for charlie from 203.0.113.5 port 40212 ssh2
+
+Jan 23 11:40:00 server01 systemd-logind[800]: Removed session 102.
+Jan 23 11:45:00 server01 systemd-logind[800]: Removed session 100.
