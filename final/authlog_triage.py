@@ -381,7 +381,7 @@ mcp = FastMCP("authlogtriage")
 
 # =========================== analysis tools ============================================
 
-#@mcp.tool()
+@mcp.tool()
 async def analyze_auth_log(file_path: str) -> dict[str, Any]:
   """
   This tool analyzes a Linux auth.log style file for SSH authentication activity and then
@@ -459,7 +459,7 @@ async def analyze_auth_log(file_path: str) -> dict[str, Any]:
     "suspicious_ips": suspicious_ips,
   }
 
-#@mcp.tool()
+@mcp.tool()
 async def check_ip_reputation(ip: str) -> dict[str, Any]:
   """
   This tool queries AbuseIPDB for reputation data about a given IP address.
@@ -543,7 +543,7 @@ async def check_ip_reputation(ip: str) -> dict[str, Any]:
 
 # =========================== action tools ============================================
 
-#@mcp.tool()
+@mcp.tool()
 async def ban_ips(ips: list[str]) -> dict[str, Any]:
   """
   This tool blocks a list of IPv4 addresses using iptables by adding DROP rules
@@ -617,7 +617,7 @@ async def ban_ips(ips: list[str]) -> dict[str, Any]:
       "error": str(exc),
     }
 
-#@mcp.tool()
+@mcp.tool()
 async def unban_ips(ips: list[str]) -> dict[str, Any]:
   """
   This tool removes previously added iptables DROP rules for a given list of IPv4
@@ -679,7 +679,7 @@ async def unban_ips(ips: list[str]) -> dict[str, Any]:
       "error": str(exc),
     }
 
-#@mcp.tool()
+@mcp.tool()
 async def get_firewall_state() -> dict[str, Any]:
   """
   This tool inspects the current iptables state (relevant to the AUTHLOG_BAN chain).
@@ -808,7 +808,7 @@ def _apply_or_append_directive(
   lines.append(desired_line + "\n")
   return lines, "appended"
 
-#@mcp.tool()
+@mcp.tool()
 async def generate_hardened_sshd_config() -> dict[str, Any]:
   """
   This tool creates a hardened candidate sshd_config configuration file in the
@@ -931,11 +931,4 @@ def main() -> None:
   print(json.dumps(hardened_config, indent=2))
 
 if __name__ == "__main__":
-  mode = sys.argv[1] if len(sys.argv) > 1 else "test"
-
-  if mode == "stdio":
-    mcp.run(transport="stdio")
-  elif mode == "http":
-    mcp.run(transport="http", host="0.0.0.0", port=8080)
-  else:
-    main()
+  main()

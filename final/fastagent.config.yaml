@@ -1,6 +1,26 @@
+default_model: "gemini25pro"
 mcp:
   servers:
-    authlogtriage:
+    authlog_analysis:
+      transport: "stdio"
+      command: "python"
+      args:
+        - "analysis_mcp_server.py"
+        - "stdio"
+
+    # authlog_actions:
+      # transport: "stdio"
+      # command: "python"
+      # args:
+        # - "actions_server.py"
+        # - "stdio"
+
+    authlog_actions:
       transport: "stdio"
       command: "sudo"
-      args: ["-E", "/home/qmild/src/school/cs-575/final/.venv/bin/python", "server.py", "stdio"]
+      args:
+        - "-n"
+        - "-E"
+        - "/home/qmild/src/school/cs-575/final/.venv/bin/python"
+        - "/home/qmild/src/school/cs-575/final/actions_mcp_server.py"
+        - "stdio"
