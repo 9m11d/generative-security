@@ -1,0 +1,6 @@
+mcp:
+  servers:
+    authlogtriage:
+      transport: "stdio"
+      command: "sudo"
+      args: ["-E", "/home/qmild/src/school/cs-575/final/.venv/bin/python", "server.py", "stdio"]

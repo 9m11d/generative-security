@@ -3,6 +3,7 @@ import re
 import os
 import sys
 import json
+import shutil
 import asyncio
 import requests
 import subprocess
@@ -42,6 +43,18 @@ class SshAuthEvent:
 
 @dataclass
 class IpActivity:
+  """
+  Represents authentication activity from a single IP address.
+  
+  Attributes:
+      ip (str): The IP address associated with the activity.
+      failed_count (int): The total count of failed authentication attempts.
+      invalid_user_count (int): The count of attempts with invalid usernames.
+      accepted_count (int): The count of successful authentication attempts.
+      root_attempts (int): The count of authentication attempts for the 'root' user.
+      usernames (set[str] | None): A set of unique usernames used in attempts from this IP.
+      events (List[SshAuthEvent] | None): A list of individual SSH authentication events.
+  """
   ip: str
   failed_count: int = 0
   invalid_user_count: int = 0
@@ -238,6 +251,16 @@ UNIQUE_USERNAMES_THRESHOLD = 4
 SUCCESS_AFTER_FAILURES_MIN = 3
 
 def _aggregate_events_by_ip(events: List[SshAuthEvent]) -> dict[str, IpActivity]:
+  """
+  Aggregates a list of SSH authentication events by source IP address.
+  
+  Args:
+      events (List[SshAuthEvent]): A list of SshAuthEvent objects to process.
+  
+  Returns:
+      dict[str, IpActivity]: A dictionary mapping source IP addresses to their
+          corresponding IpActivity objects, which contain the aggregated data.
+  """
   activity: dict[str, IpActivity] = {}
 
   for event in events:
@@ -266,6 +289,17 @@ def _has_success_after_failures(
   events: List[SshAuthEvent],
   min_failures: int = SUCCESS_AFTER_FAILURES_MIN,
 ) -> bool:
+  """
+  Determines if a successful SSH login occurs after a minimum number of failures.
+  
+  Args:
+    events: A list of SshAuthEvent objects representing the login sequence.
+    min_failures: The minimum number of failures required before a success.
+  
+  Returns:
+    bool: True if a successful login follows at least `min_failures` failed
+      attempts, False otherwise.
+  """
   failures_seen = 0
 
   for event in events:
@@ -279,6 +313,17 @@ def _has_success_after_failures(
 def _detect_suspicious_activity(
   activity_by_ip: dict[str, IpActivity],
 ) -> list[dict]:
+  """
+  Detects suspicious IPs by applying a set of rules to aggregated activity.
+  
+  Args:
+    activity_by_ip: A dictionary mapping IP addresses to their aggregated activity data.
+  
+  Returns:
+    A list of dictionaries, each representing a suspicious IP. The list is
+    sorted from most to least suspicious based on the number of matched
+    rules and event counts.
+  """
   suspicious_ips: list[dict] = []
 
   for ip, activity in activity_by_ip.items():
@@ -333,6 +378,8 @@ def _detect_suspicious_activity(
 # ------------------------------------------------------------------------------------
 
 mcp = FastMCP("authlogtriage")
+
+# =========================== analysis tools ============================================
 
 #@mcp.tool()
 async def analyze_auth_log(file_path: str) -> dict[str, Any]:
@@ -494,6 +541,8 @@ async def check_ip_reputation(ip: str) -> dict[str, Any]:
       "error": str(exc),
     }
 
+# =========================== action tools ============================================
+
 #@mcp.tool()
 async def ban_ips(ips: list[str]) -> dict[str, Any]:
   """
@@ -630,7 +679,230 @@ async def unban_ips(ips: list[str]) -> dict[str, Any]:
       "error": str(exc),
     }
 
+#@mcp.tool()
+async def get_firewall_state() -> dict[str, Any]:
+  """
+  This tool inspects the current iptables state (relevant to the AUTHLOG_BAN chain).
+
+  Args:
+    None
+
+  Returns (JSON):
+    dict: {
+      "chain_exists": bool,
+      "input_jumps_to_chain": bool,
+      "banned_ips": list[str],
+      "error": str
+    }
+
+  Semantic Meaning of Returned Fields:
+  - chain_exists: whether the AUTHLOG_BAN chain currently exists
+  - input_jumps_to_chain: whether INPUT currently contains a jump rule to AUTHLOG_BAN
+  - banned_ips: IPv4 source addresses currently blocked in the AUTHLOG_BAN chain
+  - error: empty string on success, otherwise an error message
+  """
+  try:
+    chain_exists = False
+    input_jumps_to_chain = False
+    banned_ips: list[str] = []
+
+    # check if input jumps to AUTHLOG_BAN 
+    input_check = subprocess.run(
+      ["iptables", "-S", "INPUT"],
+      capture_output=True,
+      text=True,
+    )
+    if input_check.returncode == 0:
+      for line in input_check.stdout.splitlines():
+        if "-j AUTHLOG_BAN" in line:
+          input_jumps_to_chain = True
+          break
+
+    # find banned IPs in AUTHLOG_BAN
+    chain_check = subprocess.run(
+      ["iptables", "-L", "AUTHLOG_BAN", "-n", "--line-numbers"],
+      capture_output=True,
+      text=True,
+    )
+    if chain_check.returncode == 0:
+      chain_exists = True
+
+      for line in chain_check.stdout.splitlines():
+        stripped = line.strip()
+        # skip empty lines and header lines
+        if not stripped or stripped.startswith("Chain ") or stripped.startswith("num"):
+          continue
+
+        # capture rule lines and add DROP lines IP to banned
+        # example: 1  DROP  all  --  112.103.253.145  0.0.0.0/0
+        # becomes: parts = ["1", "DROP", "all", "--", "112.103.253.145", "0.0.0.0/0"]
+        parts = stripped.split()
+        if len(parts) >= 5 and parts[1] == "DROP":
+          banned_ips.append(parts[4])
+
+    return {
+      "chain_exists": chain_exists,
+      "input_jumps_to_chain": input_jumps_to_chain,
+      "banned_ips": banned_ips,
+      "error": "",
+    }
+
+  # if fails, return accorsdingly
+  except Exception as exc:
+    return {
+      "chain_exists": False,
+      "input_jumps_to_chain": False,
+      "banned_ips": [],
+      "error": str(exc),
+    }
+
+def _apply_or_append_directive(
+  lines: list[str],
+  key: str,
+  desired_line: str,
+) -> tuple[list[str], str]:
+  """
+  Searches for a config directive and updates, uncomments, or appends it.
+  
+  The function first searches for an active (uncommented) line starting with
+  the given key. If found, it replaces it with the desired line or does
+  nothing if it already matches. If no active line is found, it searches for
+  a commented-out version and replaces that. If neither is found, it appends
+  the desired line to the end of the list.
+  
+  Args:
+    lines: A list of strings representing the lines of a configuration file.
+    key: The configuration directive key to search for.
+    desired_line: The full, desired configuration line to be present.
+  
+  Returns:
+    A tuple containing:
+        - The modified list of lines.
+        - A status string indicating the action taken: "already_hardened",
+          "updated", "updated_from_commented", or "appended".
+  """
+  uncommented_re = re.compile(rf'^\s*{re.escape(key)}\b')
+  commented_re = re.compile(rf'^\s*#\s*{re.escape(key)}\b')
+
+  # check for uncommented (active) directive first
+  for i, line in enumerate(lines):
+    if uncommented_re.match(line):
+      current = line.strip()
+      if current == desired_line:
+        return lines, "already_hardened"
+
+      # if not already hardened, replace current line with desired line
+      lines[i] = desired_line + "\n"
+      return lines, "updated"
+
+  # no active directives, look for commented (inactive) directive
+  for i, line in enumerate(lines):
+    if commented_re.match(line):
+      # replace commented line with the uncommented desired line
+      lines[i] = desired_line + "\n"
+      return lines, "updated_from_commented"
+
+  # no active or unactive directive, append desired line
+  if lines and lines[-1].strip() != "":
+    lines.append("\n") # adds blank line first if file doesnt already end with one
+  lines.append(desired_line + "\n")
+  return lines, "appended"
+
+#@mcp.tool()
+async def generate_hardened_sshd_config() -> dict[str, Any]:
+  """
+  This tool creates a hardened candidate sshd_config configuration file in the
+  local artifacts directory based on the current system sshd_config.
+
+  Args:
+    None
+
+  Returns (JSON):
+    dict: {
+      "source_path": str,
+      "output_path": str,
+      "changes": {
+        "PermitRootLogin": str,
+        "PasswordAuthentication": str,
+        "MaxAuthTries": str
+      },
+      "error": str
+    }
+
+  Semantic Meaning of Returned Fields:
+  - source_path: the active sshd_config path used as the source template
+  - output_path: the local candidate hardened config path written by this tool
+  - changes: status per directive:
+    - already_hardened
+    - updated
+    - updated_from_commented
+    - appended
+  - error: empty string on success, otherwise an error message
+  """
+  source_path = "/etc/ssh/sshd_config"
+  output_dir = "artifacts"
+  output_path = os.path.join(output_dir, "sshd_config.hardened")
+
+  try:
+    changes: dict[str, str] = {}
+
+    os.makedirs(output_dir, exist_ok=True)
+    shutil.copyfile(source_path, output_path)
+    with open(output_path, "r") as f:
+      lines = f.readlines()
+
+    # add no root login directive
+    lines, changes["PermitRootLogin"] = _apply_or_append_directive(
+      lines,
+      "PermitRootLogin",
+      "PermitRootLogin no",
+    )
+    # add no password auth directive 
+    lines, changes["PasswordAuthentication"] = _apply_or_append_directive(
+      lines,
+      "PasswordAuthentication",
+      "PasswordAuthentication no",
+    )
+    # add limit max login attempts directive (limit to 3)
+    lines, changes["MaxAuthTries"] = _apply_or_append_directive(
+      lines,
+      "MaxAuthTries",
+      "MaxAuthTries 3",
+    )
+
+    with open(output_path, "w") as f:
+      f.writelines(lines)
+
+    return {
+      "source_path": source_path,
+      "output_path": output_path,
+      "changes": changes,
+      "error": "",
+    }
+
+  # if fails, return appropriately
+  except Exception as exc:
+    return {
+      "source_path": source_path,
+      "output_path": output_path,
+      "changes": {},
+      "error": str(exc),
+    }
+
 def main() -> None:
+  """
+  Runs a series of security analysis and firewall management tasks.
+  
+  This function serves as a demonstration and entry point for various security
+  tools. It analyzes a specified authentication log file, checks the reputation
+  of a sample IP, and demonstrates the process of banning and unbanning IPs
+  using the system's firewall. It also retrieves the current firewall state
+  and generates a sample hardened SSHD configuration. The results of each
+  operation are printed to standard output.
+  
+  Returns:
+      None
+  """
   file_path = sys.argv[2] if len(sys.argv) > 2 else "logs/auth_2026-01-04.log"
   result = asyncio.run(analyze_auth_log(file_path))
   rep = asyncio.run(check_ip_reputation("112.103.253.145"))
@@ -648,9 +920,15 @@ def main() -> None:
   print("\n================== unban_ips tool output ==================")
   unban_result = asyncio.run(unban_ips(test_ips))
   print(json.dumps(unban_result, indent=2))
-
   print("\n================== iptables AUTHLOG_BAN chain after unban ==================")
   subprocess.run(["iptables", "-L", "AUTHLOG_BAN", "-n", "--line-numbers"], check=False)
+  print("\n================== get_firewall_state tool output ==================")
+  firewall_state = asyncio.run(get_firewall_state())
+  print(json.dumps(firewall_state, indent=2))
+
+  print("\n================== generate_hardened_sshd_config tool output ==================")
+  hardened_config = asyncio.run(generate_hardened_sshd_config())
+  print(json.dumps(hardened_config, indent=2))
 
 if __name__ == "__main__":
   mode = sys.argv[1] if len(sys.argv) > 1 else "test"
