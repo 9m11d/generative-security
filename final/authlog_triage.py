@@ -543,6 +543,22 @@ async def check_ip_reputation(ip: str) -> dict[str, Any]:
 
 # =========================== action tools ============================================
 
+def _run_sudo(
+  cmd: list[str],
+  *,
+  capture_output: bool = False,
+  text: bool = False,
+  check: bool = False,
+  stderr = None,
+) -> subprocess.CompletedProcess:
+  return subprocess.run(
+    ["sudo", "-n", *cmd],
+    capture_output=capture_output,
+    text=text,
+    check=check,
+    stderr=stderr,
+  )
+
 @mcp.tool()
 async def ban_ips(ips: list[str]) -> dict[str, Any]:
   """
@@ -572,30 +588,30 @@ async def ban_ips(ips: list[str]) -> dict[str, Any]:
 
   try:
     # ensure the AUTHLOG_BAN chain exists
-    subprocess.run(
+    _run_sudo(
       ["iptables", "-N", "AUTHLOG_BAN"],
       stderr=subprocess.DEVNULL,
     )
 
     # ensure INPUT connects to the AUTHLOG_BAN chain
-    check_jump = subprocess.run(
+    check_jump = _run_sudo(
       ["iptables", "-C", "INPUT", "-j", "AUTHLOG_BAN"],
       stderr=subprocess.DEVNULL,
     )
     if check_jump.returncode != 0:
-      subprocess.run(
+      _run_sudo(
         ["iptables", "-I", "INPUT", "1", "-j", "AUTHLOG_BAN"],
         check=True,
       )
 
     for ip in ips:
       # add rule idempotently
-      check_rule = subprocess.run(
+      check_rule = _run_sudo(
         ["iptables", "-C", "AUTHLOG_BAN", "-s", ip, "-j", "DROP"],
         stderr=subprocess.DEVNULL,
       )
       if check_rule.returncode != 0:
-        subprocess.run(
+        _run_sudo(
           ["iptables", "-A", "AUTHLOG_BAN", "-s", ip, "-j", "DROP"],
           check=True,
         )
@@ -650,7 +666,7 @@ async def unban_ips(ips: list[str]) -> dict[str, Any]:
     for ip in ips:
       try:
         # drop rule for ip
-        subprocess.run(
+        _run_sudo(
           ["iptables", "-D", "AUTHLOG_BAN", "-s", ip, "-j", "DROP"],
           check=True,
         )
@@ -707,7 +723,7 @@ async def get_firewall_state() -> dict[str, Any]:
     banned_ips: list[str] = []
 
     # check if input jumps to AUTHLOG_BAN 
-    input_check = subprocess.run(
+    input_check = _run_sudo(
       ["iptables", "-S", "INPUT"],
       capture_output=True,
       text=True,
@@ -719,7 +735,7 @@ async def get_firewall_state() -> dict[str, Any]:
           break
 
     # find banned IPs in AUTHLOG_BAN
-    chain_check = subprocess.run(
+    chain_check = _run_sudo(
       ["iptables", "-L", "AUTHLOG_BAN", "-n", "--line-numbers"],
       capture_output=True,
       text=True,
@@ -916,12 +932,12 @@ def main() -> None:
   ban_result = asyncio.run(ban_ips(test_ips))
   print(json.dumps(ban_result, indent=2))
   print("\n================== iptables AUTHLOG_BAN chain after ban ==================")
-  subprocess.run(["iptables", "-L", "AUTHLOG_BAN", "-n", "--line-numbers"], check=False)
+  _run_sudo(["iptables", "-L", "AUTHLOG_BAN", "-n", "--line-numbers"], check=False)
   print("\n================== unban_ips tool output ==================")
   unban_result = asyncio.run(unban_ips(test_ips))
   print(json.dumps(unban_result, indent=2))
   print("\n================== iptables AUTHLOG_BAN chain after unban ==================")
-  subprocess.run(["iptables", "-L", "AUTHLOG_BAN", "-n", "--line-numbers"], check=False)
+  _run_sudo(["iptables", "-L", "AUTHLOG_BAN", "-n", "--line-numbers"], check=False)
   print("\n================== get_firewall_state tool output ==================")
   firewall_state = asyncio.run(get_firewall_state())
   print(json.dumps(firewall_state, indent=2))

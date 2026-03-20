@@ -7,20 +7,22 @@ mcp:
       args:
         - "analysis_mcp_server.py"
         - "stdio"
-
-    # authlog_actions:
-      # transport: "stdio"
-      # command: "python"
-      # args:
-        # - "actions_server.py"
-        # - "stdio"
+      env:
+        ABUSEIPDB_API_KEY: "${ABUSEIPDB_API_KEY}"
 
     authlog_actions:
       transport: "stdio"
-      command: "sudo"
+      command: "python"
       args:
-        - "-n"
-        - "-E"
-        - "/home/qmild/src/school/cs-575/final/.venv/bin/python"
-        - "/home/qmild/src/school/cs-575/final/actions_mcp_server.py"
+        - "actions_mcp_server.py"
         - "stdio"
+
+    # authlog_actions:
+      # transport: "stdio"
+      # command: "sudo"
+      # args:
+        # - "-n"
+        # - "-E"
+        # - "/home/qmild/src/school/cs-575/final/.venv/bin/python"
+        # - "/home/qmild/src/school/cs-575/final/actions_mcp_server.py"
+        # - "stdio"

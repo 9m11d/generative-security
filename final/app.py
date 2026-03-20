@@ -1,7 +1,12 @@
 import asyncio
-
-from httpx._transports import default
 from fast_agent.core.fastagent import FastAgent
+from fast_agent.types import RequestParams
+
+params=RequestParams(
+  max_iterations=3,
+  parallel_tool_calls=True,
+  use_history=True,
+)
 
 fast = FastAgent("Auth Log Triage")
 
@@ -44,6 +49,7 @@ Output format:
 4. Recommended remediation 
 """,
   servers=["authlog_analysis"],
+  request_params=params,
 )
 async def analysis_agent():
   pass
@@ -77,6 +83,7 @@ Output format:
 4. Details about any failures
 """,
   servers=["authlog_actions"],
+  request_params=params,
 )
 async def actions_agent():
   pass

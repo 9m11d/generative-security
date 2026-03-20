@@ -1,19 +1,14 @@
 Jan 23 13:50:00 server01 CRON[1800]: pam_unix(cron:session): session opened for user root(uid=0)
 Jan 23 13:50:00 server01 CRON[1800]: pam_unix(cron:session): session closed for user root
-
 Jan 23 13:55:10 server01 sshd[1999]: Accepted password for deploy from 192.0.2.50 port 49000 ssh2
 Jan 23 13:55:11 server01 sshd[1999]: pam_unix(sshd:session): session opened for user deploy(uid=1003)
-
-# Attack from known malicious IP
 Jan 23 14:01:01 server01 sshd[2001]: Failed password for root from 112.103.253.145 port 50001 ssh2
 Jan 23 14:01:02 server01 sshd[2002]: Failed password for invalid user admin from 112.103.253.145 port 50002 ssh2
 Jan 23 14:01:03 server01 sshd[2003]: Failed password for invalid user test from 112.103.253.145 port 50003 ssh2
 Jan 23 14:01:04 server01 sshd[2004]: Failed password for invalid user oracle from 112.103.253.145 port 50004 ssh2
 Jan 23 14:01:05 server01 sshd[2005]: Failed password for root from 112.103.253.145 port 50005 ssh2
 Jan 23 14:01:06 server01 sshd[2006]: Failed password for root from 112.103.253.145 port 50006 ssh2
-
 Jan 23 14:01:07 server01 systemd-logind[800]: New session 200 of user deploy.
-
 Jan 23 14:01:08 server01 sshd[2007]: Failed password for alice from 112.103.253.145 port 50007 ssh2
 Jan 23 14:01:09 server01 sshd[2008]: Failed password for bob from 112.103.253.145 port 50008 ssh2
 Jan 23 14:01:10 server01 sshd[2009]: Failed password for root from 112.103.253.145 port 50009 ssh2
@@ -23,18 +18,12 @@ Jan 23 14:01:13 server01 sshd[2012]: Failed password for invalid user user from 
 Jan 23 14:01:14 server01 sshd[2013]: Failed password for root from 112.103.253.145 port 50013 ssh2
 Jan 23 14:01:15 server01 sshd[2014]: Failed password for root from 112.103.253.145 port 50014 ssh2
 Jan 23 14:01:16 server01 sshd[2015]: Failed password for alice from 112.103.253.145 port 50015 ssh2
-
-# Additional attacker IP (noise)
 Jan 23 14:01:17 server01 sshd[2016]: Failed password for root from 203.0.113.10 port 50016 ssh2
 Jan 23 14:01:18 server01 sshd[2017]: Failed password for invalid user admin from 203.0.113.10 port 50017 ssh2
-
-# Benign activity during attack
 Jan 23 14:02:00 server01 sudo:   deploy : TTY=pts/2 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/bin/docker ps
 Jan 23 14:02:00 server01 sudo: pam_unix(sudo:session): session opened for user root(uid=0)
-
 Jan 23 14:02:10 server01 sshd[2020]: Accepted password for alice from 198.51.100.30 port 51001 ssh2
 Jan 23 14:02:11 server01 sshd[2020]: pam_unix(sshd:session): session opened for user alice(uid=1000)
-
 Jan 23 14:02:30 server01 systemd-logind[800]: Removed session 200.
 Jan 23 14:05:00 server01 CRON[1850]: pam_unix(cron:session): session opened for user root(uid=0)
 Jan 23 14:05:00 server01 CRON[1850]: pam_unix(cron:session): session closed for user root

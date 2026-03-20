@@ -1,33 +1,22 @@
 Jan 23 16:10:00 server01 CRON[2800]: pam_unix(cron:session): session opened for user root(uid=0)
 Jan 23 16:10:00 server01 CRON[2800]: pam_unix(cron:session): session closed for user root
-
 Jan 23 16:12:15 server01 sshd[2999]: Accepted password for bob from 192.0.2.15 port 62001 ssh2
 Jan 23 16:12:16 server01 sshd[2999]: pam_unix(sshd:session): session opened for user bob(uid=1001)
-
 Jan 23 16:15:10 server01 sudo:   bob : TTY=pts/1 ; PWD=/home/bob ; USER=root ; COMMAND=/usr/bin/uptime
 Jan 23 16:15:10 server01 sudo: pam_unix(sudo:session): session opened for user root(uid=0)
 Jan 23 16:15:11 server01 sudo: pam_unix(sudo:session): session closed for user root
-
-# Suspicious sequence
 Jan 23 16:20:01 server01 sshd[3001]: Failed password for alice from 198.51.100.77 port 61001 ssh2
 Jan 23 16:20:05 server01 sshd[3002]: Failed password for alice from 198.51.100.77 port 61002 ssh2
 Jan 23 16:20:10 server01 sshd[3003]: Failed password for alice from 198.51.100.77 port 61003 ssh2
 Jan 23 16:20:15 server01 sshd[3004]: Failed password for alice from 198.51.100.77 port 61004 ssh2
-
 Jan 23 16:20:18 server01 systemd-logind[800]: New session 301 of user bob.
-
 Jan 23 16:20:20 server01 sshd[3005]: Accepted password for alice from 198.51.100.77 port 61005 ssh2
 Jan 23 16:20:21 server01 sshd[3005]: pam_unix(sshd:session): session opened for user alice(uid=1000)
-
-# Additional normal activity
 Jan 23 16:22:10 server01 sudo:   bob : TTY=pts/1 ; PWD=/home/bob ; USER=root ; COMMAND=/usr/bin/systemctl status ssh
 Jan 23 16:22:10 server01 sudo: pam_unix(sudo:session): session opened for user root(uid=0)
 Jan 23 16:22:11 server01 sudo: pam_unix(sudo:session): session closed for user root
-
 Jan 23 16:23:30 server01 sshd[3006]: Accepted password for charlie from 203.0.113.20 port 63001 ssh2
 Jan 23 16:23:31 server01 sshd[3006]: pam_unix(sshd:session): session opened for user charlie(uid=1002)
-
 Jan 23 16:25:00 server01 CRON[2850]: pam_unix(cron:session): session opened for user root(uid=0)
 Jan 23 16:25:00 server01 CRON[2850]: pam_unix(cron:session): session closed for user root
-
 Jan 23 16:30:00 server01 systemd-logind[800]: Removed session 301.
